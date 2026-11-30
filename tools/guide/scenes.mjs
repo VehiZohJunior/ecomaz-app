@@ -9,6 +9,8 @@
 // =====================================================================
 const vue = v => `(() => { document.querySelector('#sidebar')?.classList.remove('open'); document.querySelector('#sidebarBackdrop')?.classList.remove('open'); if (typeof closeModal === 'function') closeModal(); if (typeof pcBasculer === 'function') pcBasculer(false); go('${v}'); window.scrollTo(0, 0); })()`;
 
+const pv = action => `(() => { if (typeof closeModal === 'function') closeModal(); ${action}; window.scrollTo(0, 0); })()`;
+
 const PERSONNES = (avec) => [
   { nom: 'personnes', titre: 'Qui est connecté ?', avant: `(() => { ${vue('dashboard')}; setTimeout(() => pcBasculer(true), 300); })()`, attente: 1500,
     voix: 'Le bouton Personnes connectées montre vos collègues et le portier. Voyant vert : connecté. Voyant gris : pas connecté.',
@@ -26,6 +28,9 @@ export const SCENES = {
       { nom: 'accueil', titre: 'Votre accueil : les tâches du jour', avant: vue('dashboard'), attente: 1200,
         voix: 'Votre accueil affiche les tâches du jour : l’appel, les devoirs, les notes.',
         etapes: ['Ouvrez EcoMaZ : l’accueil liste vos tâches du jour.', 'Touchez une tâche pour la faire directement.'] },
+      { nom: 'mes-taches', titre: 'Mes tâches obligatoires', avant: vue('mes-taches'), attente: 1800,
+        voix: 'Mes tâches obligatoires : ce que vous devez faire dans l’application, rangé par période. L’application vérifie elle-même. Chaque soir, vous recevez la liste des tâches non faites.',
+        etapes: ['Menu → « Mes tâches obligatoires » (ou la première tuile de l’accueil).', 'Les tâches sont rangées par période : journalières, hebdomadaires, mensuelles, trimestrielles. 🔎 sous chaque tâche : la preuve trouvée par l’application (appel, cahier de textes, pointage…).', 'Une tâche ajoutée par la direction : touchez « ✔ C’est fait » (un petit commentaire si besoin).', 'Chaque soir (18h30 par défaut), une notification liste les tâches non faites, avec les preuves ; la direction reçoit le même bilan. « Mes bilans du soir » garde l’historique.'] },
       { nom: 'photo-profil', titre: 'Votre photo de profil', avant: `(async () => { ${vue('dashboard')}; await new Promise(r => setTimeout(r, 400)); ouvrirMaPhoto();
           const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
           const g = x.createLinearGradient(0, 0, 600, 600); g.addColorStop(0, '#fde68a'); g.addColorStop(1, '#5eead4'); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
@@ -70,6 +75,9 @@ export const SCENES = {
       { nom: 'tableau-de-bord', titre: 'Le tableau de bord', avant: vue('dashboard'), attente: 1400,
         voix: 'Le tableau de bord résume la journée : présences, argent encaissé, et ce qui reste à faire.',
         etapes: ['Le tableau de bord s’ouvre à la connexion : chiffres du jour et encaissements.'] },
+      { nom: 'mes-taches', titre: 'Mes tâches obligatoires', avant: vue('mes-taches'), attente: 1800,
+        voix: 'Mes tâches obligatoires : ce que vous devez faire dans l’application, rangé par période. L’application vérifie elle-même. Chaque soir, vous recevez la liste des tâches non faites.',
+        etapes: ['Menu → « Mes tâches obligatoires » (ou la première tuile de l’accueil).', 'Les tâches sont rangées par période : journalières, hebdomadaires, mensuelles, trimestrielles. 🔎 sous chaque tâche : la preuve trouvée par l’application (appel, cahier de textes, pointage…).', 'Une tâche ajoutée par la direction : touchez « ✔ C’est fait » (un petit commentaire si besoin).', 'Chaque soir (18h30 par défaut), une notification liste les tâches non faites, avec les preuves ; la direction reçoit le même bilan. « Mes bilans du soir » garde l’historique.'] },
       { nom: 'photo-profil', titre: 'Votre photo de profil', avant: `(async () => { ${vue('dashboard')}; await new Promise(r => setTimeout(r, 400)); ouvrirMaPhoto();
           const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
           const g = x.createLinearGradient(0, 0, 600, 600); g.addColorStop(0, '#fde68a'); g.addColorStop(1, '#5eead4'); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
@@ -145,6 +153,12 @@ export const SCENES = {
       { nom: 'rapport-activite', titre: 'Le travail de chaque enseignant', avant: `(() => { const c = DB.classes.find(x => x.code === 'cp1'); const t = DB.enseignants.find(x => (x.classesAssignees || []).includes(c && c.id)); if (t) ui.filters.rapportEns = t.id; ui.filters.rapportPeriode = 'mois'; ${vue('rapport-activite')}; })()`, attente: 1800,
         voix: 'Le rapport d’activité résume le travail de chaque enseignant, avec points forts et points à surveiller.',
         etapes: ['Menu → Rapport d’activité : appels, devoirs, notes et pointage de chaque enseignant.', 'Points forts et points à surveiller sont écrits en clair ; Imprimer / PDF pour l’archiver.'] },
+      { nom: 'taches-personnel', titre: 'Les tâches du personnel', avant: `(async () => { tp.onglet = 'jour'; ${vue('taches-personnel')}; await new Promise(r => setTimeout(r, 1200)); const e = (tp.equipe || []).find(p => p.role === 'enseignant'); if (e) { tp.detail = e.user_id; tpRafraichirEquipe(); } })()`, attente: 1600,
+        voix: 'Tâches du personnel : pour chaque personne, ce qui est fait et ce qui ne l’est pas aujourd’hui, avec les preuves. Le relevé du mois s’imprime. Aucune retenue sur le salaire : la loi l’interdit.',
+        etapes: ['Menu → « Tâches du personnel » → Aujourd’hui : touchez une personne pour voir ses tâches et les preuves.', '« Relevé du mois » : tâches faites et non faites par personne, avec les preuves ; 🖨️ Imprimer.', 'Chaque soir, vous recevez le résumé : qui est à jour, qui ne l’est pas.', 'Aucune somme n’est retirée du salaire (Code du travail, article 17.1) : vous décidez des suites prévues par la loi.'] },
+      { nom: 'taches-reglages', titre: 'Activer le suivi et ajouter vos tâches', avant: `(() => { tp.onglet = 'liste'; ${vue('taches-personnel')}; })()`, attente: 1600,
+        voix: 'Dans Les tâches et réglages, activez le suivi, choisissez l’heure du bilan du soir, retirez une tâche automatique ou ajoutez les vôtres.',
+        etapes: ['« Tâches du personnel » → « Les tâches et réglages ».', 'Prévenez l’équipe, puis cochez « Suivi des tâches activé », choisissez l’heure du bilan (18h30 par défaut) et le premier jour suivi → Enregistrer.', 'Décochez « obligatoire » pour retirer une tâche vérifiée automatiquement (par exemple le pointage, si l’école ne l’utilise pas encore).', '« Ajouter une tâche » : écrivez-la, choisissez pour qui et la période. La personne la cochera « C’est fait ».'] },
       { nom: 'valider-note', titre: 'Valider la note du jour', avant: `(async () => { const jour = todayISO(); const id = 'guide-page-1'; await sb.from('notes_jour_pages').insert({ id, ecole_id: session.ecoleId, auteur_id: 'demo-secretariat', auteur_nom: 'Aya Kouassi', jour, statut: 'a_valider', soumis_le: new Date().toISOString(), created_at: new Date(Date.now() - 9 * 3600e3).toISOString(), contenu_propre: ['RAPPORT JOURNALIER DU SECRÉTARIAT', '', 'En bref : 3 notes — 1 paiement, 1 appel reçu, 1 visite.', '', '💵 PAIEMENT (1)', '• 09:40 — Famille Koné a versé 50 000 F CFA pour la 1re tranche, reçu remis.', '', '📞 APPEL REÇU (1)', '• 07:55 — La maman de Koffi (CE1) a appelé : il est malade aujourd’hui.', '', '🚪 VISITE (1)', '• 11:20 — Visite de M. Bamba pour une inscription en CP2, à rappeler demain.', '', '➡️ À SUIVRE DEMAIN', '• Rappeler M. Bamba (inscription CP2).'].join(String.fromCharCode(10)) }); rnEtat.pages = null; await chargerRegistreNotes(); ui.filters.rn = { pageId: id, mois: '', recherche: '', filtre: 'tous' }; rnEtat.entrees[id] = []; ${vue('registre-notes')}; })()`, attente: 1400,
         voix: 'Chaque soir, validez la note du jour du secrétariat, ou demandez une correction avec un commentaire. Tout est rangé et daté dans le registre.',
         etapes: ['À faire aujourd’hui → Valider (ou Menu → Registre des notes du jour).', 'Lisez le rapport du jour, puis ✅ Valider ou ↩️ Demander une correction (avec un commentaire).', 'Le registre garde une page « Note du jour » par date ; Excel et impression possibles.'] },
@@ -170,12 +184,59 @@ export const SCENES = {
       { nom: 'rapports', titre: 'Le rapport général du mois', avant: vue('rapports'), attente: 1200,
         voix: 'Le rapport général réunit tout le mois dans un seul fichier Excel.',
         etapes: ['Menu → Rapports et téléchargements.', 'Rapport général de l’école : choisissez le mois, touchez Télécharger. Un seul fichier Excel avec la synthèse et le détail.', 'Aussi : comptabilité, grand livre, sauvegarde complète.'] },
-      { nom: 'apercu-parents', titre: 'Voir la console des parents', page: 'parent.html', avant: `(() => { const s = document.querySelector('#bandeauApercu select'); if (s && s.options.length > 5) { s.value = s.options[5].value; choisirEleveApercu(s.value); } window.scrollTo(0, 0); })()`, attente: 1800,
-        voix: 'La direction peut voir la console des parents, exactement comme eux. Choisissez un élève dans le bandeau jaune. C’est un aperçu en lecture seule.',
-        etapes: ['Menu → « Console des parents (aperçu) » → Ouvrir.', 'Dans le bandeau jaune, choisissez l’élève : vous voyez la console comme ses parents (présence, devoirs, notes, scolarité…).', 'Lecture seule : rien n’est envoyé à la place d’un parent. « ↩ Application principale » pour revenir.'] },
+      { nom: 'apercu-parents', titre: 'La console des parents, aperçu confidentiel', page: 'parent.html', avant: `(() => { apercuDir.recherche = 'ko'; majChoixApercu(); document.activeElement?.blur(); setTimeout(() => { document.querySelector('.ap-choix')?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -150); }, 300); })()`, attente: 1800,
+        voix: 'La console des parents s’ouvre fermée : aucune information d’élève ne s’affiche. Tapez le nom de l’élève ou choisissez sa classe.',
+        etapes: ['Menu → « Console des parents (aperçu) » → Ouvrir.', 'L’aperçu s’ouvre fermé : rien sur un élève n’est affiché (scolarité, santé, notes, messages).', 'Tapez au moins 2 lettres du nom de l’élève, ou touchez sa classe, puis « Ouvrir ».'] },
+      { nom: 'apercu-eleve', titre: 'Voir la console comme les parents', page: 'parent.html', avant: `(() => { const e = (apercuDir.eleves || [])[5]; if (e) choisirEleveApercu(e.id); window.scrollTo(0, 0); })()`, attente: 1800,
+        voix: 'Vous voyez la console exactement comme les parents de cet élève, en lecture seule. Fermer cet élève referme tout.',
+        etapes: ['Vous voyez l’accueil des parents de cet élève : sa journée, sa scolarité, ses devoirs, ses notes…', 'Lecture seule : aucun paiement, aucune absence ni permission n’est envoyé à la place d’un parent.', '« ✕ Fermer cet élève » dans le bandeau jaune referme tout ; rien n’est retenu à la prochaine ouverture. « ↩ Application principale » pour revenir.'] },
       { nom: 'interface-portier', titre: 'Utiliser l’interface Portier', page: 'portier.html', avant: 'window.scrollTo(0, 0)', attente: 1500,
         voix: 'La direction peut aussi ouvrir l’interface Portier et signaler l’arrivée d’un parent : l’enseignant est prévenu.',
         etapes: ['Menu → « Interface Portier » → Ouvrir.', 'Tapez le nom de l’élève ou choisissez sa classe, puis signalez l’arrivée du parent : l’enseignant est prévenu.', 'Les sorties autorisées du jour s’affichent en bas. « ↩ Application principale » pour revenir.'] },
+    ],
+  },
+  parent: {
+    id: 'demo-parent', page: 'parent.html', titre: 'Parents d’élèves', couleur: '#0F7A50',
+    intro: 'EcoMaZ pour les parents : suivre votre enfant à l’école, en moins de 2 minutes.',
+    fin: { sous: 'Touchez « Écrire à l’école » : le secrétariat vous répond dans l’application.', voix: 'Une question ? Touchez Écrire à l’école : le secrétariat vous répond dans l’application. Bonne journée avec EcoMaZ !' },
+    scenes: [
+      { nom: 'accueil', titre: 'Votre accueil', avant: pv(`navParent('accueil')`), attente: 2200,
+        voix: 'Votre accueil montre la journée de votre enfant : s’il est à l’école, ce qui reste à payer, et les actions rapides.',
+        etapes: ['Ouvrez l’application des parents de l’école.', 'Sous « Bonjour », chaque enfant et son état du jour : « À l’école », « Absent(e) » ou « Appel pas encore fait ».', 'Les petites cartes donnent la présence du jour et le reste à payer (touchez l’œil pour le cacher ou l’afficher).', 'Boutons rapides : Payer, Signaler une absence, Écrire à l’école.'] },
+      { nom: 'photo-profil', titre: 'Votre photo de profil', avant: `(async () => { ${pv(`navParent('accueil')`)}; await new Promise(r => setTimeout(r, 500)); ouvrirMaPhoto();
+          const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
+          const g = x.createLinearGradient(0, 0, 600, 600); g.addColorStop(0, '#bbf7d0'); g.addColorStop(1, '#93c5fd'); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
+          x.fillStyle = '#0B1640'; x.beginPath(); x.arc(300, 240, 110, 0, 7); x.fill(); x.beginPath(); x.ellipse(300, 560, 210, 170, 0, 0, 7); x.fill();
+          const b = await new Promise(r => c.toBlob(r, 'image/png')); phFichier({ files: [new File([b], 'photo.png', { type: 'image/png' })], value: '' }); })()`, attente: 2000,
+        voix: 'Ajoutez votre photo de profil : touchez Ajouter ma photo de profil, prenez une photo ou choisissez-en une, recadrez, puis enregistrez.',
+        etapes: ['Sur l’accueil, touchez « 📸 Ajouter ma photo de profil » (ou le rond avec vos initiales, en haut).', '« Prendre une photo » ou « Choisir une photo », puis recadrez avec 🔍 Agrandir et les flèches.', '« Enregistrer ma photo » : elle s’affiche sur votre accueil et dans la liste des personnes connectées. Vous pouvez la changer ou la retirer à tout moment.'] },
+      { nom: 'connectes', titre: 'Qui est en ligne ?', avant: `(() => { ${pv(`navParent('accueil')`)}; setTimeout(() => ouvrirConnectesParent(), 400); })()`, attente: 2200,
+        voix: 'Le bouton en ligne montre qui est connecté : la direction, le secrétariat, l’enseignant de votre enfant, et les parents connectés.',
+        etapes: ['Touchez « ● en ligne » en haut de votre accueil.', 'L’école : direction, secrétariat et enseignant(s) de votre enfant. Voyant vert : connecté en ce moment.', 'Parents d’élèves : le nombre de parents connectés, avec leur nom d’appel et leur photo. On ne voit jamais leurs enfants, leur téléphone ni leur email.'] },
+      { nom: 'enfant', titre: 'La fiche de votre enfant', avant: `(() => { ${pv(`navParent('accueil')`)}; setTimeout(() => { basculerRubrique('p-enfants', true); document.getElementById('rub-p-enfants')?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }, 500); })()`, attente: 1800,
+        voix: 'Dans Mes enfants : les présences de la semaine, les notes, la scolarité et les reçus de chaque enfant.',
+        etapes: ['Sur l’accueil, touchez « Mes enfants » (ou « Mon enfant »).', 'Pour chaque enfant : présences de la semaine, notes et bulletins publiés par l’école, scolarité et reçus.', 'Une erreur sur la fiche ? Demandez une correction : l’école la vérifie.'] },
+      { nom: 'absence', titre: 'Signaler une absence', avant: `(() => { ${pv(`navParent('accueil')`)}; setTimeout(() => ouvrirSignalerAbsence(), 400); })()`, attente: 1600,
+        voix: 'Votre enfant sera absent ? Signalez-le à l’avance : l’école et l’enseignant sont prévenus.',
+        etapes: ['Touchez « Signaler une absence ».', 'Choisissez l’enfant, la ou les dates et le motif, puis envoyez.', 'Le secrétariat, la direction et l’enseignant sont prévenus tout de suite.'] },
+      { nom: 'payer', titre: 'Payer la scolarité', avant: `(() => { ${pv(`navParent('accueil')`)}; setTimeout(() => allerSectionParent('.enfant-scolarite'), 500); })()`, attente: 2000,
+        voix: 'La scolarité : ce qui reste à payer, tranche par tranche, et le paiement par Mobile Money quand l’école l’a activé.',
+        etapes: ['Touchez « Payer » sur l’accueil.', 'Vous voyez chaque tranche, son échéance et ce qui reste à payer.', 'Payez par Mobile Money (Orange, MTN, Moov, Wave) si l’école l’a activé, ou au secrétariat. Le reçu arrive dans l’application.'] },
+      { nom: 'messages', titre: 'Écrire à l’école', avant: pv(`navParent('msg')`), attente: 1800,
+        voix: 'Messages : les nouvelles de l’école, et vos échanges avec le secrétariat. Écrivez quand vous voulez.',
+        etapes: ['Touchez « Messages » en bas de l’écran.', 'Vous y trouvez les messages de l’école (absences, notes, annonces).', '« Écrire à l’école » : votre question arrive au secrétariat, qui vous répond ici.'] },
+      { nom: 'services', titre: 'Tous les services', avant: pv(`navParent('services')`), attente: 1600,
+        voix: 'Le bouton du milieu ouvre tous les services : devoirs, demande de document, menu de la cantine, agenda, objets perdus.',
+        etapes: ['Touchez le bouton rond du milieu, en bas.', 'Choisissez un service : devoirs, demande de document, menu de la cantine, agenda, objets perdus, suggestions…'] },
+      { nom: 'vie-ecole', titre: 'La vie de l’école', avant: pv(`navParent('vie')`), attente: 1800,
+        voix: 'Vie de l’école : les photos et les nouvelles publiées par l’école.',
+        etapes: ['Touchez « Vie de l’école » en bas.', 'Photos et nouvelles de l’école ; applaudissez le tableau d’honneur.'] },
+      { nom: 'plateformes', titre: 'Rejoindre les groupes de l’école', avant: `(() => { ${pv(`navParent('accueil')`)}; setTimeout(() => { document.querySelector('.pf-parent-tete')?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); }, 500); })()`, attente: 1600,
+        voix: 'Rejoignez l’école : le groupe WhatsApp des parents et les pages officielles, en un toucher.',
+        etapes: ['Sur l’accueil, « Rejoignez l’école ».', 'Touchez un groupe ou une page : il s’ouvre dans WhatsApp, Facebook…'] },
+      { nom: 'telecharger', titre: 'Installer l’application', avant: `(() => { ${pv(`navParent('accueil')`)}; setTimeout(() => { const b = document.querySelector('.btn-telecharger-parent'); if (b) { b.scrollIntoView({ block: 'center' }); telechargerApplication(b); } }, 500); })()`, attente: 1800,
+        voix: 'Installez l’application sur votre téléphone : touchez Télécharger l’application, puis suivez les étapes.',
+        etapes: ['Touchez « 📲 Télécharger l’application sur mon téléphone » en haut de l’accueil.', 'Suivez les étapes affichées (Android, iPhone ou ordinateur).', 'L’application s’ouvre ensuite d’un seul toucher, comme les autres applications.'] },
     ],
   },
 };

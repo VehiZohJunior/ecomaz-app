@@ -19,7 +19,7 @@ const { chromium } = require('playwright-core');
 const SORTIE = join(RACINE, 'docs', 'guide-utilisation');
 mkdirSync(SORTIE, { recursive: true });
 const SITE = 'https://vehizohjunior.github.io/ecomaz-app/docs/guide-utilisation/';
-const FICHIERS = { enseignant: 'EcoMaZ-Guide-Enseignants', secretariat: 'EcoMaZ-Guide-Secretariat', direction: 'EcoMaZ-Guide-Direction-Fondation' };
+const FICHIERS = { enseignant: 'EcoMaZ-Guide-Enseignants', secretariat: 'EcoMaZ-Guide-Secretariat', direction: 'EcoMaZ-Guide-Direction-Fondation', parent: 'EcoMaZ-Guide-Parents' };
 const roles = (process.argv[2] || Object.keys(SCENES).join(',')).split(',');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Les noms de menus et de boutons entre guillemets typographiques sont mis en valeur

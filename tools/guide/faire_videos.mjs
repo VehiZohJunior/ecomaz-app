@@ -36,7 +36,7 @@ for (const role of roles) {
   const plan = [
     { type: 'titre', titre: `Guide express — ${def.titre}`, sous: def.intro, voix: def.intro },
     ...def.scenes.map((sc, i) => ({ type: 'ecran', titre: sc.titre, sous: sc.voix, voix: sc.voix, image: join(ICI, 'captures', role, `${String(i + 1).padStart(2, '0')}-${sc.nom}.png`), numero: i + 1, total: def.scenes.length })),
-    { type: 'fin', titre: 'Une question ?', sous: 'Touchez 👥 en haut de l’écran et écrivez à un collègue ou à la direction.', voix: 'Une question ? Touchez Personnes connectées et écrivez à la direction. Bon travail avec EcoMaZ !' },
+    { type: 'fin', titre: 'Une question ?', sous: (def.fin && def.fin.sous) || 'Touchez 👥 en haut de l’écran et écrivez à un collègue ou à la direction.', voix: (def.fin && def.fin.voix) || 'Une question ? Touchez Personnes connectées et écrivez à la direction. Bon travail avec EcoMaZ !' },
   ];
   // 2. Voix off
   const liste = plan.map((p, i) => ({ texte: dire(p.voix), fichier: join(dossierVoix, `${String(i).padStart(2, '0')}.wav`) }));
