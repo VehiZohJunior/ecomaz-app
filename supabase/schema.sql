@@ -5607,3 +5607,19 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function suivi_invitations_parents() from public, anon;
 grant execute on function suivi_invitations_parents() to authenticated;
+
+-- =====================================================================
+-- 134. PLATEFORMES DE L'ÉCOLE SUR LA CONSOLE PARENT (2026-12-01)
+-- =====================================================================
+-- Chaque école ajoute, depuis Paramètres, les liens de ses plateformes
+-- (groupe WhatsApp des parents, Facebook, site…), affichés aux parents.
+-- Liste JSON : [{ type, titre, url }] ; 12 liens au plus ; https seulement.
+-- Lecture : règle existante « lecture ecole » ; écriture : direction / fondation.
+alter table ecoles add column if not exists liens_plateformes jsonb not null default '[]'::jsonb;
+alter table ecoles drop constraint if exists ecoles_liens_plateformes_ok;
+alter table ecoles add constraint ecoles_liens_plateformes_ok check (
+  jsonb_typeof(liens_plateformes) = 'array'
+  and jsonb_array_length(liens_plateformes) <= 12
+  and not jsonb_path_exists(liens_plateformes, '$[*] ? (!(@.url starts with "https://") || @.url.size() > 500)')
+  and char_length(liens_plateformes::text) <= 8000
+);

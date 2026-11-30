@@ -31,6 +31,10 @@
   let T;
   try{ T = JSON.parse(localStorage.getItem(CLE_BASE) || 'null'); }catch(_e){ T = null; }
   if(!T || T._version !== SOURCE._version) T = Object.assign(neuve(), { _version: SOURCE._version });
+  // Plateformes de l'école de démonstration (liens neutres, rien de réel)
+  if(T.ecoles && T.ecoles[0] && !(T.ecoles[0].liens_plateformes || []).length) T.ecoles[0].liens_plateformes = [
+    { type: 'whatsapp', titre: 'Groupe WhatsApp des parents d’élèves', url: 'https://www.whatsapp.com/' },
+    { type: 'facebook', titre: 'Page Facebook de l’école', url: 'https://www.facebook.com/' } ];
   let minuterie = null;
   function enregistrer(){ clearTimeout(minuterie); minuterie = setTimeout(() => { try{ localStorage.setItem(CLE_BASE, JSON.stringify(T)); }catch(_e){} }, 150); }
   // Un anniversaire « aujourd'hui » (pour montrer l'assistant), recalculé à chaque ouverture

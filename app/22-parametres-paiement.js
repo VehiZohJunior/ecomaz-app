@@ -22,6 +22,8 @@ function renderParametres(){
       </div>
     </div>
 
+    ${renderParametresPlateformes()}
+
     <div class="panel">
       <div class="panel-head"><div><h2>Identité de l'établissement</h2></div></div>
 ${boutonRemplissage('ecole', "SCHEMA_ECOLE", 'formEcole')}

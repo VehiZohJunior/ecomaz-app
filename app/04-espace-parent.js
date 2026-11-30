@@ -677,7 +677,9 @@ function renderParentDashboard(){
   const prenomParent = (session.nomComplet||'').trim().split(/\s+/)[0] || '';
   const plusieurs = mesEnfants.length > 1;
   return `<div class="view active parent-accueil">
+    ${appliInstallee() ? '' : `<button type="button" class="btn btn-install-pwa btn-telecharger btn-telecharger-parent">📲 Télécharger l’application sur mon téléphone</button>`}
     ${renderAccueilParentApp(mesEnfants)}
+    ${renderPlateformesEcoleParent()}
     ${renderAnnonceDuMoment()}
     <div class="em-rise" style="--i:1">
       <div class="role-etiquette">${titreTableauDeBord('parent')}</div>

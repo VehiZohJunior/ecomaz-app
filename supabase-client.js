@@ -526,6 +526,7 @@ async function loadAllFromSupabase(){
       nomEcole: ecole.nomEcole, adresse: ecole.adresse, telephone: ecole.telephone,
       anneeScolaire: ecole.anneeScolaire, directeurNom: ecole.directeurNom,
       fondateurNom: ecole.fondateurNom, logo: ecole.logoUrl || '',
+      liensPlateformes: Array.isArray(ecole.liensPlateformes) ? ecole.liensPlateformes : [],
       loyerMensuel: ecole.loyerMensuel || 0,
       niveaux: ecole.niveaux != null ? ecole.niveaux : ['prescolaire','primaire'], // [] explicite (nouvelle école vidée) ≠ null (colonne jamais définie)
       heureArriveeAttendue: (ecole.heureArriveeAttendue || '07:30:00').slice(0,5),
@@ -682,6 +683,7 @@ async function chargerDBParent(){
       bulletinsPublies: ecole.bulletinsPublies || [],
       geofenceLatitude: ecole.geofenceLatitude ?? null, geofenceLongitude: ecole.geofenceLongitude ?? null,
       estDemo: ecole.estDemo === true, notesContinuesParents: notesContinues,
+      liensPlateformes: Array.isArray(ecole.liensPlateformes) ? ecole.liensPlateformes : [],
     },
     echeancesScolarite, paiementsScolarite, notes: notesParent, bulletinsComments: appreciations, agenda, reponsesAgenda, devoirs, correctionsFiches, menusCantine, demandesDocuments, bulletinsResultats, evaluations, personnesAutorisees, santeEleves,
     eleves: rowsToCamel(eleves.data),

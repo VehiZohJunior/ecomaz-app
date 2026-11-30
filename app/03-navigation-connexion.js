@@ -205,8 +205,11 @@ window.addEventListener('appinstalled', () => {
   majBoutonsInstall();
 });
 // Boutons "Installer" des applications dédiées Parent / Portier
+function appliInstallee(){ return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
 function majBoutonsInstall(){
-  $$('.btn-install-pwa').forEach(b=>{ b.style.display = deferredInstallPrompt ? '' : 'none'; });
+  // Visible en permanence (01/12/2026) : seulement caché quand l'appli est déjà installée
+  $$('.btn-install-pwa').forEach(b=>{ b.style.display = appliInstallee() ? 'none' : ''; });
+  const bi = document.getElementById('btnInstallApp'); if(bi) bi.style.display = appliInstallee() ? 'none' : '';
   // Le bouton remplace l'explication manuelle quand Chrome propose l'installation
   $$('.aide-install-android').forEach(el=>{ el.hidden = !!deferredInstallPrompt; });
 }
@@ -232,20 +235,39 @@ function aideInstallation(){
   }
   return '';
 }
-document.addEventListener('click', async (e) => {
-  if(!e.target.closest || !e.target.closest('.btn-install-pwa') || !deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
-  deferredInstallPrompt = null;
-  majBoutonsInstall();
+// Texte d'aide quand le navigateur ne propose pas l'installation directe
+function aideInstallationTexte(){
+  const ua = navigator.userAgent || '';
+  if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|WhatsApp|Line\/|; wv\)/i.test(ua)){
+    return /iphone|ipad|ipod/i.test(ua)
+      ? 'Ouvrez d’abord ce lien dans <strong>Safari</strong> : touchez <strong>⋯</strong> puis <strong>Ouvrir dans Safari</strong>. Ensuite : <strong>Partager</strong> → <strong>Sur l’écran d’accueil</strong>.'
+      : 'Ouvrez d’abord ce lien dans <strong>Chrome</strong> : touchez <strong>⋮</strong> puis <strong>Ouvrir dans Chrome</strong>. Ensuite : <strong>⋮</strong> → <strong>Installer l’application</strong>.';
+  }
+  if(/iphone|ipad|ipod/i.test(ua)) return /CriOS|FxiOS|EdgiOS/i.test(ua)
+    ? 'Sur iPhone : ouvrez ce lien dans <strong>Safari</strong>, puis touchez <strong>Partager</strong> (carré avec une flèche) → <strong>Sur l’écran d’accueil</strong> → <strong>Ajouter</strong>.'
+    : 'Sur iPhone : touchez <strong>Partager</strong> (carré avec une flèche, en bas) → <strong>Sur l’écran d’accueil</strong> → <strong>Ajouter</strong>.';
+  if(/android/i.test(ua)) return 'Dans Chrome : touchez <strong>⋮</strong> (3 points en haut à droite) → <strong>Installer l’application</strong> (ou <strong>Ajouter à l’écran d’accueil</strong>) → <strong>Installer</strong>.';
+  return 'Sur ordinateur (Chrome ou Edge) : touchez l’icône d’installation à droite de la barre d’adresse, ou le menu <strong>⋮</strong> → <strong>Installer EcoMaZ</strong>.';
+}
+async function telechargerApplication(bouton){
+  if(appliInstallee()){ toast('L’application est déjà installée sur cet appareil.'); return; }
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    majBoutonsInstall();
+    return;
+  }
+  // Pas d'installation directe possible ici : on montre la marche à suivre, juste sous le bouton
+  const deja = bouton && bouton.nextElementSibling && bouton.nextElementSibling.classList.contains('aide-install-dyn');
+  if(deja){ bouton.nextElementSibling.remove(); return; }
+  if(bouton) bouton.insertAdjacentHTML('afterend', `<div class="aide-install-dyn" role="note">📲 ${aideInstallationTexte()}<br><small>L’application est gratuite et ne prend presque pas de place. Son icône apparaîtra sur l’écran d’accueil du téléphone.</small></div>`);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.btn-install-pwa, #btnInstallApp');
+  if(b) telechargerApplication(b);
 });
-$('#btnInstallApp').addEventListener('click', async () => {
-  if(!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
-  deferredInstallPrompt = null;
-  $('#btnInstallApp').style.display = 'none';
-});
+majBoutonsInstall();   // bouton du menu visible dès l'ouverture (sauf appli déjà installée)
 
 $('#burger').addEventListener('click', () => {
   $('#sidebar').classList.toggle('open');
@@ -425,7 +447,7 @@ function renderLoginGate(step, error, loading){
       ${fixe ? `<div class="sub" style="margin:16px 0 8px;">— ou —</div>
         <button type="button" class="btn secondary" style="width:100%;" onclick="handleGoogleLogin()">🔵 Continuer avec Google</button>
         <div class="sub" style="margin-top:6px;font-size:var(--fs-xs);">Première fois ? Connectez-vous avec Google : l'école validera votre accès.</div>` : ''}
-      ${fixe ? `<button type="button" class="btn btn-install-pwa" style="display:none;width:100%;margin-top:10px;">📲 Installer l'application sur ce téléphone</button>${iosHint}` : ''}
+      ${fixe ? `<button type="button" class="btn btn-install-pwa btn-telecharger" style="${appliInstallee() ? 'display:none;' : ''}width:100%;margin-top:10px;">📲 Télécharger l’application</button>${iosHint}` : ''}
       <div class="login-legal"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="conditions.html" target="_blank" rel="noopener">Conditions d’utilisation</a></div>
     </div>`;
 }
@@ -515,7 +537,7 @@ function renderAccueilInscription(logoHtml, titreLogin, error, iosHint){
       <ol class="etapes-inscription">${etapes.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ol>
       <div class="sub" style="font-size:var(--fs-xs);">Pas encore d’adresse Gmail ? <a href="https://accounts.google.com/signup" target="_blank" rel="noopener">Créez-en une gratuitement</a>, puis revenez sur ce lien.</div>
       <button type="button" class="pin-back" onclick="ui.loginAvecMotDePasse=true; try{localStorage.setItem('ecomaz_login_mdp_' + window.ESPACE_FIXE, '1')}catch(_e){}; showLoginGate()">J’ai un email et un mot de passe donnés par l’école</button>
-      <button type="button" class="btn btn-install-pwa" style="display:none;width:100%;margin-top:10px;">📲 Installer l'application sur ce téléphone</button>${iosHint}
+      <button type="button" class="btn btn-install-pwa btn-telecharger" style="${appliInstallee() ? 'display:none;' : ''}width:100%;margin-top:10px;">📲 Télécharger l’application</button>${iosHint}
     </div>`;
 }
 function copierLienCourant(){
