@@ -137,7 +137,7 @@ function afficherResultatPointage(r, action){
     const suspect = r.gravite !== 'technique';
     openModal(suspect ? 'Pointage refusé' : 'Pointage non abouti', `<div class="pt-resultat refuse">${icone(suspect ? 'circle-x' : 'map-pin')}<strong>${suspect ? 'Pointage refusé' : 'Votre position n’a pas pu être confirmée'}</strong><span>${escapeHtml(r.raison || '')}</span>
       <span class="pt-prevenu">${icone('bell')} ${suspect ? 'La direction a été prévenue automatiquement de cette tentative.' : 'La direction est informée de cet essai, sans soupçon de fraude. Réessayez.'}</span></div>
-      <ul class="pt-aide"><li>Pointez depuis l’intérieur de l’école (cour, bureau).</li><li>Activez la localisation du téléphone, en « haute précision ».</li><li>À l’intérieur d’un bâtiment, approchez-vous d’une fenêtre ou sortez dans la cour, puis réessayez.</li></ul>
+      ${(typeof aideLocalisationHtml === 'function' && aideLocalisationHtml(r.raison)) || `<ul class="pt-aide"><li>Pointez depuis l’intérieur de l’école (cour, bureau).</li><li>Activez la localisation du téléphone, en « haute précision ».</li><li>À l’intérieur d’un bâtiment, approchez-vous d’une fenêtre ou sortez dans la cour, puis réessayez.</li></ul>`}
       <div class="form-actions"><button type="button" class="btn" onclick="closeModal()">Fermer</button></div>`);
     return;
   }

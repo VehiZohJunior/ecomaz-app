@@ -667,8 +667,10 @@ function renderGeofence(){
         <div class="field"><label>Longitude</label><input type="number" step="any" name="longitude" id="geofenceLon" required value="${configuree?m.geofenceLongitude:''}"></div>
         <div class="field"><label>Rayon toléré (mètres)</label><input type="number" min="10" step="10" name="rayon" value="${m.geofenceRayonMetres||100}"></div>
       </div>
-      <div class="hint" style="margin:8px 0;">Le plus simple : ouvrez cette page depuis un téléphone, en vous tenant physiquement dans la cour de l'école, puis cliquez sur le bouton ci-dessous.</div>
+      <div class="hint" style="margin:8px 0;">Le plus simple : ouvrez cette page <strong>sur un téléphone</strong>, tenez-vous <strong>au milieu de la cour de l'école</strong> (à ciel ouvert, localisation activée), puis touchez le bouton ci-dessous. Attendez quelques secondes : la position se précise.</div>
       <button type="button" class="btn secondary sm" onclick="utiliserPositionActuelle()">📍 Utiliser ma position actuelle</button>
+      ${configuree ? `<a class="btn secondary sm" href="https://www.google.com/maps?q=${m.geofenceLatitude},${m.geofenceLongitude}" target="_blank" rel="noopener">🗺️ Voir le point actuel sur la carte</a>` : ''}
+      <div id="geofenceReleve" class="geo-releve" aria-live="polite"></div>
       <div class="form-actions"><button class="btn" type="submit">Enregistrer la zone</button></div>
     </form>
     <div class="pt-param">
@@ -679,17 +681,40 @@ function renderGeofence(){
     </div>
   `;
 }
-function utiliserPositionActuelle(){
-  if(!navigator.geolocation){ alert("Votre navigateur ne permet pas la géolocalisation."); return; }
-  navigator.geolocation.getCurrentPosition(
-    (pos)=>{
-      $('#geofenceLat').value = pos.coords.latitude;
-      $('#geofenceLon').value = pos.coords.longitude;
-      toast('Position actuelle récupérée — vérifiez puis enregistrez');
-    },
-    (err)=> alert("Impossible d'obtenir votre position : " + err.message),
-    { enableHighAccuracy: true, timeout: 15000 }
-  );
+// 01/12/2026 : la meilleure position lue pendant quelques secondes (comme le pointage),
+// avec sa précision, la distance avec le point enregistré et un lien pour vérifier sur la carte.
+async function utiliserPositionActuelle(){
+  const z = document.getElementById('geofenceReleve');
+  if(z) z.innerHTML = '<span class="hint">📡 Recherche de votre position… restez immobile quelques secondes.</span>';
+  const p = await obtenirPosition();
+  if(!z) return;
+  if(p.erreurGps){
+    z.innerHTML = `<div class="geo-alerte">Impossible d’obtenir votre position (${escapeHtml(p.erreurGps)}).<br>${aideLocalisationHtml(p.erreurGps)}</div>`;
+    return;
+  }
+  const prec = Math.round(p.precision), m = DB.meta;
+  const ancien = m.geofenceLatitude != null && m.geofenceLongitude != null
+    ? Math.round(distanceGeoMetres(p.latitude, p.longitude, m.geofenceLatitude, m.geofenceLongitude)) : null;
+  const bonne = prec <= 50;
+  if(bonne){ $('#geofenceLat').value = p.latitude.toFixed(6); $('#geofenceLon').value = p.longitude.toFixed(6); }
+  z.innerHTML = `<div class="${bonne ? 'geo-ok' : 'geo-alerte'}">
+    <strong>${bonne ? '✅ Position relevée' : '⚠️ Position trop imprécise'} : précision ± ${prec} m</strong>
+    ${bonne ? `<span>Latitude ${p.latitude.toFixed(6)} · Longitude ${p.longitude.toFixed(6)}</span>` : '<span>Sortez au milieu de la cour, loin des murs, puis touchez de nouveau « Utiliser ma position actuelle ». Rien n’a été changé.</span>'}
+    ${ancien != null ? `<span>Le point enregistré jusqu’ici est à <strong>${ancien} m</strong> d’ici${ancien > 100 ? ' : il était mal placé, d’où les refus de pointage.' : '.'}</span>` : ''}
+    <a href="https://www.google.com/maps?q=${p.latitude},${p.longitude}" target="_blank" rel="noopener">🗺️ Vérifier cette position sur la carte</a>
+    ${bonne ? '<span>Si c’est bien l’école, touchez « Enregistrer la zone ».</span>' : ''}</div>`;
+}
+function distanceGeoMetres(a1, o1, a2, o2){
+  const r = Math.PI / 180, dA = (a2 - a1) * r, dO = (o2 - o1) * r;
+  const h = Math.sin(dA / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(dO / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+// Aide quand le téléphone bloque la localisation (la cause de la plupart des refus)
+function aideLocalisationHtml(raison){
+  const r = String(raison || '');
+  if(/autorisation refusée/.test(r)) return `<ol class="pt-aide-loc"><li>Dans Chrome, touchez l’icône à gauche de l’adresse (🔒 ou ⚙️), puis « Autorisations » → « Position » → <strong>Autoriser</strong>.</li><li>Si l’application est installée : Paramètres du téléphone → Applications → EcoMaZ (ou Chrome) → Autorisations → Position → <strong>Autoriser</strong>.</li><li>Revenez dans EcoMaZ et réessayez.</li></ol>`;
+  if(/délai dépassé|introuvable|non disponible|indisponible/.test(r)) return `<ol class="pt-aide-loc"><li>Ouvrez le volet du haut du téléphone et activez <strong>Localisation</strong> (ou « Position »).</li><li>Paramètres → Localisation → « Précision de la localisation Google » : activée.</li><li>Sortez dans la cour quelques secondes, puis réessayez.</li></ol>`;
+  return '';
 }
 async function handleSaveGeofence(ev){
   ev.preventDefault();
