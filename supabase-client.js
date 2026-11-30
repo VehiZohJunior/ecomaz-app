@@ -108,6 +108,7 @@ async function deconnexion(){
   // Téléphone partagé : rien de la personne ne reste sur l'appareil (la file d'envois hors ligne est conservée)
   try{ const copies = await idbGetAll('snapshot'); for(const c of copies) await idbDelete('snapshot', c.ecoleId); }catch(_e){}
   try{ ['ecomaz_profil_cache', 'ecomaz_derniere_activite'].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('ecomaz_fonction_choisie'); }catch(_e){}
+  try{ Object.keys(localStorage).filter(k => k.startsWith('ecomaz_photos_')).forEach(k => localStorage.removeItem(k)); }catch(_e){}
   window.__fonctions = [];
   session.userId = null; session.ecoleId = null; session.role = null; session.nomComplet = '';
 }

@@ -152,6 +152,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-2', nouveautes: {
+    commun: [ '📸 Votre photo de profil, comme sur les réseaux sociaux : touchez le rond en haut de l’écran, prenez une photo ou choisissez-en une, recadrez, enregistrez.' ],
+    parent: [], portier: [],
+    personnel: [ '👥 Les photos de profil remplacent les initiales dans « Personnes connectées », la liste des parents et les discussions.' ],
+  } },
   { version: '2026.12.01-1', nouveautes: {
     commun: [ '📲 Bouton « Télécharger l’application » toujours visible : l’appli s’installe sur le téléphone, ou la marche à suivre s’affiche (iPhone, Android, ordinateur).' ],
     parent: [ '💬 « Rejoignez l’école » : le groupe WhatsApp des parents et les autres pages officielles de l’école, en un toucher, sur votre accueil.' ],

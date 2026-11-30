@@ -19,6 +19,7 @@ function demarrerPersonnesConnectees(){
   arreterPersonnesConnectees(true);
   if(!pcActif()) return;
   pcInstallerBouton();
+  if(typeof installerMonAvatar === 'function') installerMonAvatar();
   pcBattement();
   pc.timer = setInterval(pcBattement, 45000);
 }
@@ -31,6 +32,7 @@ function arreterPersonnesConnectees(silencieux){
   document.body.classList.remove('pc-ouvert');
   if(!silencieux){ try{ sb.rpc('quitter_presence'); }catch(_e){} }
   const w = document.getElementById('pcWrap'); if(w) w.remove();
+  if(!silencieux && typeof retirerMonAvatar === 'function') retirerMonAvatar();
 }
 // Retour à l'écran : signal immédiat (le voyant repasse au vert sans attendre)
 document.addEventListener('visibilitychange', () => { if(!document.hidden && pc.timer) pcBattement(); });
@@ -42,6 +44,7 @@ async function pcBattement(){
     const { data, error } = await sb.rpc('personnel_connecte');
     if(error) throw error;
     pc.liste = data || [];
+    if(typeof chargerPhotos === 'function') chargerPhotos(pc.liste);
     const nonLus = pc.liste.reduce((s, p) => s + (p.non_lus || 0), 0);
     if(pc.dernierNonLus !== null && nonLus > pc.dernierNonLus){
       const de = pc.liste.find(p => p.non_lus > 0 && p.id !== pc.convAvec);
@@ -102,10 +105,10 @@ function pcFonction(role){ return (ROLES[role] && ROLES[role].label) || role; }
 
 function pcLigne(p){
   if(p.role === 'portier') return `<li><div class="pc-personne pc-sans-clic">
-      <span class="pc-avatar" aria-hidden="true">🚪<span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}"></span></span>
+      <span class="pc-avatar" aria-hidden="true">${photoOuInitiales(p.id, p.nom, '🚪')}<span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}"></span></span>
       <span class="pc-txt"><strong>${escapeHtml(p.nom)}</strong><small>Portier · ${p.en_ligne ? '<span class="pc-en-ligne">en service</span>' : pcVuIlYa(p.vu_le)}</small></span></div></li>`;
   return `<li><button type="button" class="pc-personne" onclick="pcOuvrirDiscussion('${p.id}')">
-      <span class="pc-avatar" aria-hidden="true">${escapeHtml(pcInitiales(p.nom))}<span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}"></span></span>
+      <span class="pc-avatar" aria-hidden="true">${photoOuInitiales(p.id, p.nom)}<span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}"></span></span>
       <span class="pc-txt"><strong>${escapeHtml(p.nom)}</strong><small>${escapeHtml(pcFonction(p.role))} · ${p.en_ligne ? '<span class="pc-en-ligne">connecté(e)</span>' : pcVuIlYa(p.vu_le)}</small></span>
       ${p.non_lus ? `<span class="pc-nl" aria-label="${p.non_lus} non lu(s)">${p.non_lus}</span>` : ''}
     </button></li>`;
@@ -135,7 +138,7 @@ async function pcOuvrirDiscussion(id){
   pcBasculer(false);
   pc.convAvec = id;
   openModal(`💬 ${p.nom}`, `
-    <div class="pc-conv-tete"><span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}" id="pcConvVoyant"></span>
+    <div class="pc-conv-tete"><span class="pc-avatar pc-avatar-conv" aria-hidden="true">${photoOuInitiales(p.id, p.nom)}</span><span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}" id="pcConvVoyant"></span>
       <span id="pcConvEtat">${escapeHtml(pcFonction(p.role))} · ${p.en_ligne ? 'connecté(e)' : pcVuIlYa(p.vu_le)}</span></div>
     <div class="pc-fil" id="pcFil" aria-live="polite"><p class="pc-vide">Chargement…</p></div>
     <form class="pc-saisie" onsubmit="event.preventDefault(); pcEnvoyer()">
@@ -216,6 +219,7 @@ function demarrerSignalPresence(){
   if(!['parent', 'portier'].includes(ui.role) || !session.userId) return;
   pcSignalSimple();
   pc.signalTimer = setInterval(pcSignalSimple, 45000);
+  if(typeof installerMonAvatar === 'function') installerMonAvatar();
 }
 document.addEventListener('visibilitychange', () => { if(!document.hidden && pc.signalTimer) pcSignalSimple(); });
 
@@ -224,6 +228,7 @@ async function pcChargerParents(){
     const [rp, ri] = await Promise.all([sb.rpc('parents_connectes'), sb.rpc('suivi_invitations_parents')]);
     if(rp.error) throw rp.error;
     pc.parents = rp.data || [];
+    if(typeof chargerPhotos === 'function') chargerPhotos(pc.parents);
     // Parent entré avec son lien depuis le dernier passage : on le dit tout de suite
     const utilisees = new Map();
     (ri.data || []).forEach(i => { if(i.utilise_le1) utilisees.set(i.id + ':1', i.parent1); if(i.utilise_le2) utilisees.set(i.id + ':2', i.parent2); });
@@ -240,7 +245,7 @@ function pcSectionParents(){
   const parents = pc.parents || [];
   const enLigne = parents.filter(p => p.en_ligne);
   const ligne = p => `<li><div class="pc-personne pc-sans-clic">
-      <span class="pc-avatar" aria-hidden="true">${escapeHtml(pcInitiales(p.nom))}<span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}"></span></span>
+      <span class="pc-avatar" aria-hidden="true">${photoOuInitiales(p.id, p.nom)}<span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}"></span></span>
       <span class="pc-txt"><strong>${p.civilite === 'M' ? 'Papa · ' : p.civilite === 'F' ? 'Maman · ' : ''}${escapeHtml(p.nom)}</strong>
         <small>${escapeHtml(p.enfants || 'aucun enfant relié')} · ${p.en_ligne ? '<span class="pc-en-ligne">connecté(e)</span>' : pcVuIlYa(p.derniere_connexion)}</small></span></div></li>`;
   return `<details class="pc-groupe pc-parents"${pc.parentsOuvert ? ' open' : ''} ontoggle="pc.parentsOuvert = this.open">

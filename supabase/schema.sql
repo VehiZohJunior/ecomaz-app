@@ -5623,3 +5623,102 @@ alter table ecoles add constraint ecoles_liens_plateformes_ok check (
   and not jsonb_path_exists(liens_plateformes, '$[*] ? (!(@.url starts with "https://") || @.url.size() > 500)')
   and char_length(liens_plateformes::text) <= 8000
 );
+
+-- =====================================================================
+-- 135. PHOTOS DE PROFIL (2026-12-01)
+-- =====================================================================
+-- Demande du fondateur : chaque utilisateur ajoute sa photo de profil,
+-- « comme sur les réseaux sociaux ». Petite image JPEG carrée (256 px),
+-- gardée dans la base (pas de lien public). Écriture : la personne
+-- elle-même seulement (fonction ci-dessous). Lecture : soi-même ; le
+-- personnel voit les photos du personnel et du portier ; les photos des
+-- parents ne sont visibles que par l'administration (secrétariat,
+-- direction, fondation), comme la liste des parents (section 133).
+create table if not exists photos_profils (
+  user_id uuid primary key references profiles(id) on delete cascade,
+  ecole_id uuid not null references ecoles(id) on delete cascade,
+  photo text not null check (photo like 'data:image/jpeg;base64,%' and char_length(photo) <= 70000),
+  maj timestamptz not null default now()
+);
+alter table photos_profils enable row level security;
+revoke all on photos_profils from anon, authenticated;   -- tout passe par les fonctions
+
+create or replace function definir_photo_profil(p_photo text) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare v_maj timestamptz := now();
+begin
+  if auth.uid() is null or mon_ecole_id() is null then raise exception 'Non connecté'; end if;
+  if not double_verification_ok() then raise exception 'Double vérification requise'; end if;
+  if p_photo is null or p_photo = '' then
+    delete from photos_profils where user_id = auth.uid();
+    return null;
+  end if;
+  if p_photo not like 'data:image/jpeg;base64,%' or char_length(p_photo) > 70000 then
+    raise exception 'Photo trop lourde ou dans un format non accepté';
+  end if;
+  insert into photos_profils (user_id, ecole_id, photo, maj) values (auth.uid(), mon_ecole_id(), p_photo, v_maj)
+  on conflict (user_id) do update set ecole_id = excluded.ecole_id, photo = excluded.photo, maj = excluded.maj;
+  return v_maj;
+end $$;
+revoke all on function definir_photo_profil(text) from public, anon;
+grant execute on function definir_photo_profil(text) to authenticated;
+
+create or replace function photos_profils_de(p_ids uuid[])
+returns table (user_id uuid, photo text, maj timestamptz)
+language sql stable security definer set search_path = public as $$
+  select ph.user_id, ph.photo, ph.maj
+  from photos_profils ph join profiles p on p.id = ph.user_id
+  where ph.user_id = any(p_ids[1:200]) and ph.ecole_id = mon_ecole_id() and double_verification_ok()
+    and (ph.user_id = auth.uid()
+         or (est_personnel() and (p.role::text <> 'parent' or est_perso_admin())))
+$$;
+revoke all on function photos_profils_de(uuid[]) from public, anon;
+grant execute on function photos_profils_de(uuid[]) to authenticated;
+
+-- Les listes « Personnes connectées » et « Parents » donnent la version de la photo
+-- (l'image elle-même n'est chargée qu'une fois, puis gardée sur le téléphone)
+drop function if exists personnel_connecte();
+create function personnel_connecte()
+returns table (id uuid, nom text, role text, civilite text, en_ligne boolean, vu_le timestamptz, non_lus integer, photo_maj timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.id,
+         coalesce(nullif(btrim(p.nom_complet), ''), 'Sans nom'),
+         p.role::text, p.civilite,
+         coalesce(pp.vu_le > now() - interval '2 minutes', false),
+         pp.vu_le,
+         (select count(*)::int from messages_personnel m
+           where m.destinataire_id = auth.uid() and m.expediteur_id = p.id and m.lu_at is null),
+         ph.maj
+  from profiles p
+  left join presence_personnel pp on pp.user_id = p.id
+  left join photos_profils ph on ph.user_id = p.id
+  where est_personnel() and double_verification_ok()
+    and p.ecole_id = mon_ecole_id() and p.id <> auth.uid()
+    and p.role::text in ('direction','fondation','secretariat','enseignant','portier')
+  order by 5 desc, 2;
+$$;
+revoke all on function personnel_connecte() from public, anon;
+grant execute on function personnel_connecte() to authenticated;
+
+drop function if exists parents_connectes();
+create function parents_connectes()
+returns table (id uuid, nom text, civilite text, enfants text, en_ligne boolean, vu_le timestamptz, derniere_connexion timestamptz, photo_maj timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.id, coalesce(nullif(btrim(p.nom_complet), ''), 'Parent'), p.civilite,
+    (select string_agg(e.prenom || ' ' || e.nom || coalesce(' (' || c.nom || ')', ''), ', ' order by e.nom, e.prenom)
+       from parents_eleves pe join eleves e on e.id = pe.eleve_id left join classes c on c.id = e.classe_id
+      where pe.parent_profile_id = p.id),
+    coalesce(pp.vu_le > now() - interval '2 minutes', false),
+    pp.vu_le,
+    greatest(pp.vu_le, u.last_sign_in_at),
+    ph.maj
+  from profiles p
+  join auth.users u on u.id = p.id
+  left join presence_personnel pp on pp.user_id = p.id
+  left join photos_profils ph on ph.user_id = p.id
+  where est_perso_admin() and double_verification_ok()
+    and p.ecole_id = mon_ecole_id() and p.role = 'parent'
+  order by 5 desc, 7 desc nulls last, 2;
+$$;
+revoke all on function parents_connectes() from public, anon;
+grant execute on function parents_connectes() to authenticated;
