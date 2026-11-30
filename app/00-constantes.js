@@ -207,6 +207,8 @@ const VIEW_TITLES = {
   'registre-notes': 'Registre des notes du jour',
   'appels-groupes': 'Appels : cantine, activités, renforcement',
   permissions: 'Demandes de permission',
+  'console-parent': 'Console des parents (aperçu)',
+  'console-portier': 'Interface Portier',
 };
 
 /* --- Comptabilité --- */

@@ -152,6 +152,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-3', nouveautes: {
+    commun: [],
+    parent: [], portier: [],
+    personnel: [ '🎩 Direction : menu « Console des parents (aperçu) » et « Interface Portier ». La direction voit la console exactement comme les parents (choix de l’élève, lecture seule) et peut utiliser le portail comme le portier.' ],
+  } },
   { version: '2026.12.01-2', nouveautes: {
     commun: [ '📸 Votre photo de profil, comme sur les réseaux sociaux : touchez le rond en haut de l’écran, prenez une photo ou choisissez-en une, recadrez, enregistrez.' ],
     parent: [], portier: [],

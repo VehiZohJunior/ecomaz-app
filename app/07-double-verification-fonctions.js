@@ -169,7 +169,13 @@ async function entrerSelonRole(){
   // portier.html). Page dédiée : seul le bon rôle y entre. Page du personnel :
   // un compte parent/portier est renvoyé vers son application.
   const fixe = window.ESPACE_FIXE;
-  if(fixe && session.role !== fixe){
+  // La direction entre aussi dans l'interface Portier et dans la console Parent (aperçu) — app/23l
+  window.__apercuDirection = null;
+  if((fixe === 'parent' || fixe === 'portier') && session.role !== fixe){
+    if(session.role !== 'direction' && fonctions.some(f => f.role === 'direction')) await passerFonction('direction');
+    if(session.role === 'direction') window.__apercuDirection = fixe;
+  }
+  if(fixe && session.role !== fixe && !window.__apercuDirection){
     await deconnexion();
     ui.role = null;
     const err = new Error(`Ce compte n'est pas un compte ${fixe === 'parent' ? 'parent' : fixe === 'enseignant' ? 'enseignant' : 'portier'}. Utilisez l'application qui correspond à votre profil.`);
@@ -187,7 +193,7 @@ async function entrerSelonRole(){
   // Un compte parent a son propre chemin de chargement (minimal, jamais le
   // chargeur générique du personnel — voir chargerDBParent()) et son propre
   // écran, sans le tableau de bord/menu du personnel.
-  if(session.role === 'parent'){
+  if(session.role === 'parent' || window.__apercuDirection === 'parent'){
     DB = await chargerDBParent();
     if(DB.meta.actif === false){
       await deconnexion();
@@ -196,14 +202,16 @@ async function entrerSelonRole(){
       err.suspendu = true;
       throw err;
     }
+    if(window.__apercuDirection === 'parent'){ ui.role = 'parent'; preparerApercuParent(); }
     enterAppParent();
     demarrerSignalPresence();
+    if(window.__apercuDirection) afficherBandeauApercu();
     return;
   }
   // Un compte portier a lui aussi son propre chemin de chargement minimal
   // (uniquement la liste des élèves actifs, noms/classes — jamais les
   // coordonnées des parents ni aucune autre donnée).
-  if(session.role === 'portier'){
+  if(session.role === 'portier' || window.__apercuDirection === 'portier'){
     DB = await chargerDBPortier();
     if(DB.meta.actif === false){
       await deconnexion();
@@ -212,8 +220,10 @@ async function entrerSelonRole(){
       err.suspendu = true;
       throw err;
     }
+    if(window.__apercuDirection === 'portier') ui.role = 'portier';
     enterAppPortier();
     demarrerSignalPresence();
+    if(window.__apercuDirection) afficherBandeauApercu();
     return;
   }
   DB = await chargerDB();

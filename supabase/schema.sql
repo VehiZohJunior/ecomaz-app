@@ -5722,3 +5722,14 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function parents_connectes() from public, anon;
 grant execute on function parents_connectes() to authenticated;
+
+-- =====================================================================
+-- 136. LA DIRECTION PEUT UTILISER L'INTERFACE PORTIER (2026-12-01)
+-- =====================================================================
+-- Demande du fondateur : le directeur / la directrice se connecte à toutes
+-- les interfaces (principale, portier, console parent). Au portail, la
+-- direction peut donc signaler l'arrivée d'un parent comme le portier.
+-- (La console parent, elle, s'ouvre en APERÇU, en lecture seule — côté écran.)
+drop policy if exists "creation notifications_portier" on notifications_portier;
+create policy "creation notifications_portier" on notifications_portier for insert
+  with check (est_portier() or coalesce(mon_role() = 'direction', false));

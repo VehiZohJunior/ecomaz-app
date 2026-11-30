@@ -209,6 +209,8 @@ const VIEW_TITLES = {
   'registre-notes': 'Registre des notes du jour',
   'appels-groupes': 'Appels : cantine, activités, renforcement',
   permissions: 'Demandes de permission',
+  'console-parent': 'Console des parents (aperçu)',
+  'console-portier': 'Interface Portier',
 };
 
 /* --- Comptabilité --- */
@@ -950,6 +952,8 @@ function renderView(view){
     renforcement: renderRenforcement,
     rapports: renderRapports,
     'registre-notes': renderRegistreNotes,
+    'console-parent': () => renderOuvrirInterface('parent'),
+    'console-portier': () => renderOuvrirInterface('portier'),
     'appels-groupes': renderAppelsGroupes,
     permissions: renderPermissions,
   };
@@ -2992,6 +2996,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-3', nouveautes: {
+    commun: [],
+    parent: [], portier: [],
+    personnel: [ '🎩 Direction : menu « Console des parents (aperçu) » et « Interface Portier ». La direction voit la console exactement comme les parents (choix de l’élève, lecture seule) et peut utiliser le portail comme le portier.' ],
+  } },
   { version: '2026.12.01-2', nouveautes: {
     commun: [ '📸 Votre photo de profil, comme sur les réseaux sociaux : touchez le rond en haut de l’écran, prenez une photo ou choisissez-en une, recadrez, enregistrez.' ],
     parent: [], portier: [],
@@ -4579,7 +4588,13 @@ async function entrerSelonRole(){
   // portier.html). Page dédiée : seul le bon rôle y entre. Page du personnel :
   // un compte parent/portier est renvoyé vers son application.
   const fixe = window.ESPACE_FIXE;
-  if(fixe && session.role !== fixe){
+  // La direction entre aussi dans l'interface Portier et dans la console Parent (aperçu) — app/23l
+  window.__apercuDirection = null;
+  if((fixe === 'parent' || fixe === 'portier') && session.role !== fixe){
+    if(session.role !== 'direction' && fonctions.some(f => f.role === 'direction')) await passerFonction('direction');
+    if(session.role === 'direction') window.__apercuDirection = fixe;
+  }
+  if(fixe && session.role !== fixe && !window.__apercuDirection){
     await deconnexion();
     ui.role = null;
     const err = new Error(`Ce compte n'est pas un compte ${fixe === 'parent' ? 'parent' : fixe === 'enseignant' ? 'enseignant' : 'portier'}. Utilisez l'application qui correspond à votre profil.`);
@@ -4597,7 +4612,7 @@ async function entrerSelonRole(){
   // Un compte parent a son propre chemin de chargement (minimal, jamais le
   // chargeur générique du personnel — voir chargerDBParent()) et son propre
   // écran, sans le tableau de bord/menu du personnel.
-  if(session.role === 'parent'){
+  if(session.role === 'parent' || window.__apercuDirection === 'parent'){
     DB = await chargerDBParent();
     if(DB.meta.actif === false){
       await deconnexion();
@@ -4606,14 +4621,16 @@ async function entrerSelonRole(){
       err.suspendu = true;
       throw err;
     }
+    if(window.__apercuDirection === 'parent'){ ui.role = 'parent'; preparerApercuParent(); }
     enterAppParent();
     demarrerSignalPresence();
+    if(window.__apercuDirection) afficherBandeauApercu();
     return;
   }
   // Un compte portier a lui aussi son propre chemin de chargement minimal
   // (uniquement la liste des élèves actifs, noms/classes — jamais les
   // coordonnées des parents ni aucune autre donnée).
-  if(session.role === 'portier'){
+  if(session.role === 'portier' || window.__apercuDirection === 'portier'){
     DB = await chargerDBPortier();
     if(DB.meta.actif === false){
       await deconnexion();
@@ -4622,8 +4639,10 @@ async function entrerSelonRole(){
       err.suspendu = true;
       throw err;
     }
+    if(window.__apercuDirection === 'portier') ui.role = 'portier';
     enterAppPortier();
     demarrerSignalPresence();
+    if(window.__apercuDirection) afficherBandeauApercu();
     return;
   }
   DB = await chargerDB();
@@ -17994,6 +18013,113 @@ async function phRetirer(){
   }catch(e){ toast('Impossible pour le moment : vérifiez la connexion.'); }
 }
 /* =====================================================================
+   LA DIRECTION SE CONNECTE À TOUTES LES INTERFACES (01/12/2026)
+   Demande de Vehi Zoh Junior : le directeur / la directrice se connecte à
+   l'application principale, à l'interface Portier et à la console Parent.
+   - Portier : la direction l'utilise réellement (signaler une arrivée, voir
+     les sorties autorisées) — règle serveur : schema.sql section 136.
+   - Console Parent : APERÇU en lecture seule. La direction choisit un élève
+     et voit la console comme ses parents ; aucune action n'est envoyée à la
+     place d'un parent (paiement, absence, permission…).
+   Entrée : app/07 entrerSelonRole (window.__apercuDirection = 'parent' | 'portier').
+   ===================================================================== */
+const apercuDir = { eleves: null, choisi: null };
+
+function lienInterface(page){
+  const id = session.ecoleId || (DB && DB.meta && DB.meta.id) || '';
+  return page + (id ? '?ecole=' + encodeURIComponent(id) : '');
+}
+function ouvrirInterface(qui){
+  if(qui === 'parent') location.href = lienInterface('parent.html');
+  else if(qui === 'portier') location.href = lienInterface('portier.html');
+  else location.href = 'index.html';
+}
+
+/* ------------------------- Lecture seule (aperçu parent) ------------------------- */
+const MSG_APERCU = 'Aperçu de la direction : cette action est réservée aux parents.';
+function erreurApercu(){ return { message: MSG_APERCU, code: 'apercu' }; }
+// Objet « requête » qui accepte tous les enchaînements (.select().eq()…) et finit en erreur
+function requeteBloquee(){
+  const resultat = { data: null, error: erreurApercu(), count: null, status: 403 };
+  const p = new Proxy(function(){}, {
+    get(_t, prop){
+      if(prop === 'then') return (ok, ko) => { toast(MSG_APERCU); return Promise.resolve(resultat).then(ok, ko); };
+      return () => p;
+    },
+    apply(){ return p; },
+  });
+  return p;
+}
+function activerLectureSeuleApercu(){
+  if(sb.__apercuActif) return;
+  sb.__apercuActif = true;
+  const from = sb.from.bind(sb);
+  sb.from = (table) => {
+    const b = from(table);
+    ['insert', 'update', 'upsert', 'delete'].forEach(m => { b[m] = () => requeteBloquee(); });
+    return b;
+  };
+  const rpc = sb.rpc.bind(sb);
+  const ECRITURE = /^(applaudir|enregistrer|creer|definir|marquer|repondre|signaler_(?!presence)|utiliser|payer|annuler|valider|envoyer|supprimer|modifier|demander|lier|relier|ajouter)/;
+  sb.rpc = (nom, args, o) => ECRITURE.test(nom) ? requeteBloquee() : rpc(nom, args, o);
+  if(sb.functions && sb.functions.invoke){
+    sb.functions.invoke = async () => { toast(MSG_APERCU); return { data: null, error: erreurApercu() }; };
+  }
+}
+
+/* ------------------------------ Bandeau de l'aperçu ------------------------------ */
+function preparerApercuParent(){
+  activerLectureSeuleApercu();
+  // Déconnexion depuis l'aperçu : on recharge (la lecture seule ne doit pas survivre à un autre compte)
+  window.logoutRole = async () => { try{ await deconnexion(); }catch(_e){} location.href = 'index.html'; };
+  apercuDir.eleves = (DB.eleves || []).filter(e => e.statut === 'Actif' || !e.statut)
+    .sort((a, b) => String(a.nom).localeCompare(String(b.nom)) || String(a.prenom).localeCompare(String(b.prenom)));
+  let choisi = null; try{ choisi = sessionStorage.getItem('ecomaz_apercu_eleve'); }catch(_e){}
+  if(!apercuDir.eleves.some(e => e.id === choisi)) choisi = apercuDir.eleves[0] ? apercuDir.eleves[0].id : null;
+  apercuDir.choisi = choisi;
+  DB.eleves = apercuDir.eleves.filter(e => e.id === choisi);
+}
+function choisirEleveApercu(id){
+  apercuDir.choisi = id;
+  try{ sessionStorage.setItem('ecomaz_apercu_eleve', id); }catch(_e){}
+  DB.eleves = (apercuDir.eleves || []).filter(e => e.id === id);
+  $('#viewContainer').innerHTML = renderParentDashboard();
+  afficherBandeauApercu();
+  window.scrollTo(0, 0);
+}
+function afficherBandeauApercu(){
+  const qui = window.__apercuDirection; if(!qui) return;
+  let b = document.getElementById('bandeauApercu');
+  if(!b){ b = document.createElement('div'); b.id = 'bandeauApercu'; b.className = 'bandeau-apercu'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Accès de la direction'); document.body.prepend(b); }
+  const classe = id => { const c = (DB.classes || []).find(x => x.id === id); return c ? c.nom : ''; };
+  b.innerHTML = qui === 'parent'
+    ? `<span class="ba-titre">👁 Aperçu de la direction <small>lecture seule</small></span>
+       <label class="ba-choix"><span>Console des parents de</span>
+         <select onchange="choisirEleveApercu(this.value)" aria-label="Élève dont vous voyez la console parent">
+           ${(apercuDir.eleves || []).map(e => `<option value="${e.id}" ${e.id === apercuDir.choisi ? 'selected' : ''}>${escapeHtml(e.nom + ' ' + e.prenom)}${classe(e.classeId) ? ' — ' + escapeHtml(classe(e.classeId)) : ''}</option>`).join('')}
+         </select></label>
+       <button type="button" class="ba-retour" onclick="ouvrirInterface('principale')">↩ Application principale</button>`
+    : `<span class="ba-titre">🚪 Interface Portier <small>connecté(e) en tant que direction</small></span>
+       <button type="button" class="ba-retour" onclick="ouvrirInterface('principale')">↩ Application principale</button>`;
+  document.body.classList.add('avec-bandeau-apercu');
+}
+
+/* ---------------- Écran d'ouverture dans l'application principale ---------------- */
+function renderOuvrirInterface(qui){
+  const parent = qui === 'parent';
+  return `<div class="view active"><div class="panel ouvrir-interface">
+    <div class="oi-ic" aria-hidden="true">${parent ? '👪' : '🚪'}</div>
+    <h2>${parent ? 'Console des parents — aperçu de la direction' : 'Interface Portier'}</h2>
+    <p class="hint">${parent
+      ? 'Voyez exactement ce que voient les parents : choisissez un élève en haut de la console. C’est un aperçu en <strong>lecture seule</strong> : aucun paiement, aucune absence ni permission n’est envoyé à la place d’un parent.'
+      : 'Utilisez le portail comme le portier : signaler l’arrivée d’un parent (l’enseignant est prévenu), voir les sorties autorisées du jour.'}</p>
+    <div class="form-actions" style="justify-content:flex-start;">
+      <button type="button" class="btn" onclick="ouvrirInterface('${qui}')">${parent ? 'Ouvrir la console des parents' : 'Ouvrir l’interface Portier'}</button>
+    </div>
+    <p class="hint" style="margin-top:10px;">Vous restez connecté(e) avec votre compte de direction. Un bandeau en haut permet de revenir à l’application principale.</p>
+  </div></div>`;
+}
+/* =====================================================================
    ACCUEIL « FAÇON APPLICATION » (2026-11-20) — toutes les applications
    Bandeau bleu nuit (chiffre clé du rôle + 2 actions), grande barre de
    recherche, « Nos services » (4 tuiles + Voir tout) et écran « Tous nos
@@ -18028,13 +18154,15 @@ const CATALOGUE_SERVICES = {
   'registre-notes': ['Registre des notes du jour', 'Notes horodatées, rapport du soir', 'scroll-text', 'indigo'],
   'appels-groupes': ['Appels cantine & activités', 'Cantine, taekwondo, renforcement', 'clipboard', 'menthe'],
   'permissions': ['Demandes de permission', 'Personnel, parents, élèves', 'hand', 'ocean'],
+  'console-parent': ['Console des parents', 'Voir ce que voient les parents', 'users', 'indigo'],
+  'console-portier': ['Interface Portier', 'Le portail, comme le portier', 'door-open', 'nuit'],
   'messagerie': ['Messagerie', 'Messages des familles', 'mail', 'indigo'],
   'cantine': ['Menu de la cantine', 'Repas de la semaine', 'calendar', 'menthe'],
   'tableau-affichage': ['Tableau d’affichage', 'Tableau d’honneur et actualités', 'trophy', 'nuit'],
   'parametres': ['Paramètres', 'École, horaires, sécurité', 'settings', 'indigo'],
 };
 // Écrans ajoutés récemment : badge « Nouveau »
-const SERVICES_NOUVEAUX = new Set(['creer-evaluation', 'boite-evaluations', 'compta-cantine', 'rapports', 'registre-notes', 'appels-groupes', 'permissions']);
+const SERVICES_NOUVEAUX = new Set(['creer-evaluation', 'boite-evaluations', 'compta-cantine', 'rapports', 'registre-notes', 'appels-groupes', 'permissions', 'console-parent', 'console-portier']);
 // Les 4 tuiles de l'accueil, par rôle (les plus utilisées)
 const TUILES_ROLE = {
   enseignant: ['presences-eleves', 'devoirs', 'camps-de-base', 'creer-evaluation'],

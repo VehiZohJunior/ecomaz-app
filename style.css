@@ -2976,3 +2976,14 @@ body.pc-ouvert .topbar{ z-index:310; }
 }
 body.theme-parent .mon-avatar-btn, body.theme-portier .mon-avatar-btn{ width:36px; height:36px; min-width:36px; }
 .topbar > .mon-avatar-btn{ flex:0 0 auto; align-self:center; margin-left:8px; }
+
+/* ----- Direction : accès aux interfaces Portier et Parent (01/12/2026) ----- */
+.bandeau-apercu{ position:sticky; top:0; z-index:400; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:8px 14px; background:#F2B84B; color:#3A2600; font-weight:800; font-size:14px; }
+.bandeau-apercu .ba-titre small{ font-weight:700; opacity:.8; margin-left:4px; }
+.bandeau-apercu .ba-choix{ display:flex; align-items:center; gap:6px; flex:1 1 240px; min-width:0; }
+.bandeau-apercu .ba-choix span{ white-space:nowrap; }
+.bandeau-apercu select{ flex:1 1 auto; min-width:0; min-height:38px; border-radius:10px; border:1px solid rgba(58,38,0,.3); background:#fff; font:inherit; font-weight:700; padding:0 8px; }
+.bandeau-apercu .ba-retour{ min-height:38px; border-radius:999px; border:0; background:#3A2600; color:#fff; font:inherit; font-weight:800; padding:0 14px; cursor:pointer; margin-left:auto; }
+.ouvrir-interface{ max-width:620px; }
+.ouvrir-interface .oi-ic{ font-size:44px; }
+.ouvrir-interface h2{ margin:8px 0; }

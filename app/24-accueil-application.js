@@ -33,13 +33,15 @@ const CATALOGUE_SERVICES = {
   'registre-notes': ['Registre des notes du jour', 'Notes horodatées, rapport du soir', 'scroll-text', 'indigo'],
   'appels-groupes': ['Appels cantine & activités', 'Cantine, taekwondo, renforcement', 'clipboard', 'menthe'],
   'permissions': ['Demandes de permission', 'Personnel, parents, élèves', 'hand', 'ocean'],
+  'console-parent': ['Console des parents', 'Voir ce que voient les parents', 'users', 'indigo'],
+  'console-portier': ['Interface Portier', 'Le portail, comme le portier', 'door-open', 'nuit'],
   'messagerie': ['Messagerie', 'Messages des familles', 'mail', 'indigo'],
   'cantine': ['Menu de la cantine', 'Repas de la semaine', 'calendar', 'menthe'],
   'tableau-affichage': ['Tableau d’affichage', 'Tableau d’honneur et actualités', 'trophy', 'nuit'],
   'parametres': ['Paramètres', 'École, horaires, sécurité', 'settings', 'indigo'],
 };
 // Écrans ajoutés récemment : badge « Nouveau »
-const SERVICES_NOUVEAUX = new Set(['creer-evaluation', 'boite-evaluations', 'compta-cantine', 'rapports', 'registre-notes', 'appels-groupes', 'permissions']);
+const SERVICES_NOUVEAUX = new Set(['creer-evaluation', 'boite-evaluations', 'compta-cantine', 'rapports', 'registre-notes', 'appels-groupes', 'permissions', 'console-parent', 'console-portier']);
 // Les 4 tuiles de l'accueil, par rôle (les plus utilisées)
 const TUILES_ROLE = {
   enseignant: ['presences-eleves', 'devoirs', 'camps-de-base', 'creer-evaluation'],

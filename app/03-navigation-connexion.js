@@ -173,6 +173,8 @@ function renderView(view){
     renforcement: renderRenforcement,
     rapports: renderRapports,
     'registre-notes': renderRegistreNotes,
+    'console-parent': () => renderOuvrirInterface('parent'),
+    'console-portier': () => renderOuvrirInterface('portier'),
     'appels-groupes': renderAppelsGroupes,
     permissions: renderPermissions,
   };
