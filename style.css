@@ -3022,3 +3022,30 @@ body.theme-parent .mon-avatar-btn, body.theme-portier .mon-avatar-btn{ width:36p
 .tp-portier{ margin-bottom:14px; }
 .tp-portier summary{ cursor:pointer; min-height:44px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 @media print{ .tp-outils, .segmente, .tp-loi{ display:none !important; } .tp-table details{ display:block; } .tp-table details > *{ display:block; } }
+/* ---------- Aperçu confidentiel de la console des parents (direction) ---------- */
+.bandeau-apercu .ba-eleve{ display:inline-flex; align-items:center; min-height:34px; padding:0 12px; border-radius:999px; background:rgba(255,255,255,.75); color:#3A2600; font-weight:800; }
+.bandeau-apercu .ba-fermer{ min-height:34px; border-radius:999px; border:1px solid rgba(58,38,0,.35); background:transparent; color:#3A2600; font:inherit; font-weight:800; padding:0 12px; cursor:pointer; }
+.ap-choix{ max-width:760px; margin:8px auto 24px; padding:22px; border-radius:20px; background:var(--surface-1); border:1px solid var(--border); box-shadow:var(--shadow-1); }
+.ap-entete{ display:flex; gap:14px; align-items:flex-start; }
+.ap-entete h2{ margin:0 0 6px; font-size:20px; }
+.ap-entete p{ margin:0; color:var(--text-dim); line-height:1.5; }
+.ap-cadenas{ flex-shrink:0; width:48px; height:48px; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; background:#0B1640; color:#3DDC97; }
+.ap-cadenas svg{ width:24px; height:24px; }
+.ap-garanties{ list-style:none; display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; padding:0; }
+.ap-garanties li{ padding:5px 12px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); font-size:13px; font-weight:700; color:var(--text-dim); }
+.ap-garanties li::before{ content:'✓ '; color:#0F7A50; }
+.ap-recherche input{ width:100%; min-height:50px; padding:0 16px; border-radius:14px; border:2px solid var(--border); background:var(--surface-1); color:var(--text); font:inherit; font-size:16px; }
+.ap-recherche input:focus{ border-color:#0F7A50; outline:none; }
+.ap-classes{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; }
+.ap-classe{ min-height:40px; padding:0 14px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; font-weight:700; cursor:pointer; }
+.ap-classe.actif{ background:#0B1640; border-color:#0B1640; color:#fff; }
+.ap-liste{ list-style:none; margin:14px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.ap-eleve{ width:100%; display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 14px; border-radius:14px; border:1px solid var(--border); background:var(--surface-1); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+.ap-eleve:hover, .ap-eleve:focus-visible{ border-color:#0F7A50; }
+.ap-ini{ flex-shrink:0; width:38px; height:38px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:var(--primary-soft); color:var(--primary-ink); font-weight:800; }
+.ap-id{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.ap-id strong{ overflow-wrap:anywhere; }
+.ap-id small{ color:var(--text-dim); }
+.ap-ouvrir{ font-weight:800; color:#0F7A50; white-space:nowrap; }
+.ap-vide{ margin:16px 0 0; color:var(--text-dim); }
+@media (max-width:600px){ .ap-choix{ padding:16px; border-radius:16px; } .ap-entete{ flex-direction:column; } }

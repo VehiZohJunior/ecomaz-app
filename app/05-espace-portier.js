@@ -153,6 +153,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-6', nouveautes: {
+    commun: [],
+    parent: [], portier: [],
+    personnel: [ '🔒 Direction : la console des parents (aperçu) s’ouvre maintenant fermée. Aucune information d’élève (scolarité, santé, présences, conduite, notes, messages) ne s’affiche tant que vous n’avez pas choisi un élève, par son nom ou par sa classe. « Fermer cet élève » referme tout ; rien n’est retenu d’une ouverture à l’autre.' ],
+  } },
   { version: '2026.12.01-5', nouveautes: {
     commun: [],
     parent: [], portier: [],

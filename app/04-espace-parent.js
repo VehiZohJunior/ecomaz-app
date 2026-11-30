@@ -668,6 +668,7 @@ function choisirEnfantAujourdhui(id){
   if(z) z.outerHTML = renderAujourdhuiParent(DB.eleves || []);
 }
 function renderParentDashboard(){
+  if(window.__apercuDirection === 'parent' && !apercuDir.choisi) return renderChoixEleveApercu();
   const mesEnfants = DB.eleves || [];
   if(!mesEnfants.length){
     return `<div class="view active">

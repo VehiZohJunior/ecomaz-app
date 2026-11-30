@@ -2231,6 +2231,7 @@ function choisirEnfantAujourdhui(id){
   if(z) z.outerHTML = renderAujourdhuiParent(DB.eleves || []);
 }
 function renderParentDashboard(){
+  if(window.__apercuDirection === 'parent' && !apercuDir.choisi) return renderChoixEleveApercu();
   const mesEnfants = DB.eleves || [];
   if(!mesEnfants.length){
     return `<div class="view active">
@@ -3003,6 +3004,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-6', nouveautes: {
+    commun: [],
+    parent: [], portier: [],
+    personnel: [ '🔒 Direction : la console des parents (aperçu) s’ouvre maintenant fermée. Aucune information d’élève (scolarité, santé, présences, conduite, notes, messages) ne s’affiche tant que vous n’avez pas choisi un élève, par son nom ou par sa classe. « Fermer cet élève » referme tout ; rien n’est retenu d’une ouverture à l’autre.' ],
+  } },
   { version: '2026.12.01-5', nouveautes: {
     commun: [],
     parent: [], portier: [],
@@ -18044,7 +18050,7 @@ async function phRetirer(){
      place d'un parent (paiement, absence, permission…).
    Entrée : app/07 entrerSelonRole (window.__apercuDirection = 'parent' | 'portier').
    ===================================================================== */
-const apercuDir = { eleves: null, choisi: null };
+const apercuDir = { eleves: null, choisi: null, base: null, recherche: '', classe: null };
 
 function lienInterface(page){
   const id = session.ecoleId || (DB && DB.meta && DB.meta.id) || '';
@@ -18088,37 +18094,110 @@ function activerLectureSeuleApercu(){
   }
 }
 
-/* ------------------------------ Bandeau de l'aperçu ------------------------------ */
+/* ------------------------- Aperçu confidentiel (01/12/2026) -------------------------
+   Demande du fondateur : les informations d'un enfant (scolarité, santé, vie, conduite,
+   notes…) ne doivent jamais s'afficher d'office. L'aperçu s'ouvre sur un écran neutre ;
+   la direction choisit un élève par une recherche ou par classe, et SEULES les données de
+   cet élève sont alors montrées. Rien n'est retenu d'une ouverture à l'autre.
+   Les données chargées pour l'aperçu restent dans apercuDir.base (jamais affichées
+   telles quelles) : la console ne reçoit qu'une copie filtrée sur l'élève choisi. */
+const COLLECTIONS_COMMUNES = new Set(['classes', 'tableauHonneur', 'actualitesAffichage', 'menusCantine', 'applaudissements', 'annoncesHoraires', 'horairesAnnonces', 'meta']);
+function filtrerDBApercu(id){
+  const base = apercuDir.base || {}, e = id ? (base.eleves || []).find(x => x.id === id) : null, cl = e ? e.classeId : null;
+  const D = {};
+  const garder = r => {
+    if(!r || typeof r !== 'object') return !!e;
+    if(r.destinataireType === 'enseignant' || r.destinataireRole === 'Enseignant') return false;   // messages destinés au personnel
+    if('eleveId' in r) return !!e && r.eleveId === id;
+    if(Array.isArray(r.eleveIds)) return !!e && r.eleveIds.includes(id);
+    if(Array.isArray(r.classeIds)) return !r.classeIds.length || (!!cl && r.classeIds.includes(cl));
+    if('classeId' in r) return !r.classeId || (!!cl && r.classeId === cl);
+    return !!e;
+  };
+  Object.keys(base).forEach(k => {
+    const v = base[k];
+    if(k === 'eleves') D.eleves = e ? [e] : [];
+    else if(COLLECTIONS_COMMUNES.has(k) || !v || typeof v !== 'object') D[k] = v;
+    else if(Array.isArray(v)) D[k] = v.filter(garder);
+    else if(k === 'bulletinsComments'){ D[k] = {}; if(e) Object.keys(v).forEach(c => { if(c.startsWith(id + '_')) D[k][c] = v[c]; }); }
+    else D[k] = e ? v : (Array.isArray(v) ? [] : {});
+  });
+  return D;
+}
 function preparerApercuParent(){
   activerLectureSeuleApercu();
   // Déconnexion depuis l'aperçu : on recharge (la lecture seule ne doit pas survivre à un autre compte)
   window.logoutRole = async () => { try{ await deconnexion(); }catch(_e){} location.href = 'index.html'; };
+  apercuDir.base = DB;
   apercuDir.eleves = (DB.eleves || []).filter(e => e.statut === 'Actif' || !e.statut)
     .sort((a, b) => String(a.nom).localeCompare(String(b.nom)) || String(a.prenom).localeCompare(String(b.prenom)));
-  let choisi = null; try{ choisi = sessionStorage.getItem('ecomaz_apercu_eleve'); }catch(_e){}
-  if(!apercuDir.eleves.some(e => e.id === choisi)) choisi = apercuDir.eleves[0] ? apercuDir.eleves[0].id : null;
-  apercuDir.choisi = choisi;
-  DB.eleves = apercuDir.eleves.filter(e => e.id === choisi);
+  apercuDir.choisi = null; apercuDir.recherche = ''; apercuDir.classe = null;
+  try{ sessionStorage.removeItem('ecomaz_apercu_eleve'); }catch(_e){}
+  DB = filtrerDBApercu(null);
 }
-function choisirEleveApercu(id){
-  apercuDir.choisi = id;
-  try{ sessionStorage.setItem('ecomaz_apercu_eleve', id); }catch(_e){}
-  DB.eleves = (apercuDir.eleves || []).filter(e => e.id === id);
+function majConsoleApercu(){
   $('#viewContainer').innerHTML = renderParentDashboard();
+  const nav = document.getElementById('parentNav'); if(nav && typeof renderNavParent === 'function') nav.innerHTML = renderNavParent('accueil');
   afficherBandeauApercu();
   window.scrollTo(0, 0);
 }
+function choisirEleveApercu(id){
+  if(!(apercuDir.eleves || []).some(e => e.id === id)) return;
+  apercuDir.choisi = id;
+  DB = filtrerDBApercu(id);
+  majConsoleApercu();
+}
+function fermerEleveApercu(){
+  apercuDir.choisi = null;
+  DB = filtrerDBApercu(null);
+  majConsoleApercu();
+}
+// Écran neutre de l'aperçu : aucun élève affiché tant que la direction n'en a pas choisi un
+function renderChoixEleveApercu(){
+  const q = (apercuDir.recherche || '').trim().toLowerCase();
+  const classes = (apercuDir.base && apercuDir.base.classes || []).filter(c => (apercuDir.eleves || []).some(e => e.classeId === c.id));
+  const nomClasse = id => { const c = classes.find(x => x.id === id); return c ? c.nom : ''; };
+  let liste = [];
+  if(q.length >= 2) liste = (apercuDir.eleves || []).filter(e => `${e.nom} ${e.prenom} ${e.prenom} ${e.nom}`.toLowerCase().includes(q)).slice(0, 20);
+  else if(apercuDir.classe) liste = (apercuDir.eleves || []).filter(e => e.classeId === apercuDir.classe);
+  const ligne = e => `<li><button type="button" class="ap-eleve" onclick="choisirEleveApercu('${e.id}')">
+      <span class="ap-ini" aria-hidden="true">${escapeHtml(((e.prenom || '?')[0] || '?').toUpperCase())}</span>
+      <span class="ap-id"><strong>${escapeHtml(e.nom + ' ' + e.prenom)}</strong><small>${escapeHtml(nomClasse(e.classeId))}</small></span>
+      <span class="ap-ouvrir">Ouvrir ›</span></button></li>`;
+  return `<div class="view active"><section class="ap-choix" aria-labelledby="apTitre">
+    <div class="ap-entete">
+      <span class="ap-cadenas" aria-hidden="true">${window.EmIcones ? EmIcones.svg('lock-keyhole') : '🔒'}</span>
+      <div><h2 id="apTitre">Console des parents — aperçu confidentiel</h2>
+        <p>Les informations d’un élève (scolarité, santé, présences, conduite, notes, messages) restent fermées. Choisissez un élève pour voir sa console exactement comme ses parents la voient.</p></div>
+    </div>
+    <ul class="ap-garanties">
+      <li>Réservé à la direction</li><li>Lecture seule : aucune action envoyée</li><li>Rien ne reste affiché en partant</li>
+    </ul>
+    <label class="ap-recherche"><span class="sr-only">Rechercher un élève</span>
+      <input type="search" id="apRecherche" value="${escapeHtml(apercuDir.recherche || '')}" placeholder="Tapez le nom de l’élève…" autocomplete="off"
+        oninput="apercuDir.recherche=this.value; apercuDir.classe=null; majChoixApercu()"></label>
+    ${q.length >= 2 ? '' : `<div class="ap-classes" role="group" aria-label="Choisir une classe">${classes.map(c => `<button type="button" class="ap-classe${apercuDir.classe === c.id ? ' actif' : ''}" aria-pressed="${apercuDir.classe === c.id}" onclick="apercuDir.classe=${apercuDir.classe === c.id ? 'null' : `'${c.id}'`}; majChoixApercu()">${escapeHtml(c.nom)}</button>`).join('')}</div>`}
+    <div id="apResultats">${liste.length ? `<ul class="ap-liste">${liste.map(ligne).join('')}</ul>`
+      : `<p class="ap-vide">${q.length >= 2 ? 'Aucun élève à ce nom.' : 'Tapez au moins 2 lettres du nom, ou choisissez une classe.'}</p>`}</div>
+  </section></div>`;
+}
+function majChoixApercu(){
+  const champ = document.getElementById('apRecherche'), pos = champ ? champ.selectionStart : null;
+  $('#viewContainer').innerHTML = renderChoixEleveApercu();
+  const c = document.getElementById('apRecherche'); if(c && pos !== null){ c.focus(); c.setSelectionRange(pos, pos); }
+}
+
+/* ------------------------------ Bandeau de l'aperçu ------------------------------ */
 function afficherBandeauApercu(){
   const qui = window.__apercuDirection; if(!qui) return;
   let b = document.getElementById('bandeauApercu');
   if(!b){ b = document.createElement('div'); b.id = 'bandeauApercu'; b.className = 'bandeau-apercu'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Accès de la direction'); document.body.prepend(b); }
-  const classe = id => { const c = (DB.classes || []).find(x => x.id === id); return c ? c.nom : ''; };
+  const e = qui === 'parent' && apercuDir.choisi ? (apercuDir.eleves || []).find(x => x.id === apercuDir.choisi) : null;
+  const classe = e ? ((apercuDir.base && apercuDir.base.classes || []).find(c => c.id === e.classeId) || {}).nom || '' : '';
   b.innerHTML = qui === 'parent'
-    ? `<span class="ba-titre">👁 Aperçu de la direction <small>lecture seule</small></span>
-       <label class="ba-choix"><span>Console des parents de</span>
-         <select onchange="choisirEleveApercu(this.value)" aria-label="Élève dont vous voyez la console parent">
-           ${(apercuDir.eleves || []).map(e => `<option value="${e.id}" ${e.id === apercuDir.choisi ? 'selected' : ''}>${escapeHtml(e.nom + ' ' + e.prenom)}${classe(e.classeId) ? ' — ' + escapeHtml(classe(e.classeId)) : ''}</option>`).join('')}
-         </select></label>
+    ? `<span class="ba-titre">👁 Aperçu de la direction <small>lecture seule · confidentiel</small></span>
+       ${e ? `<span class="ba-eleve" title="Élève affiché">${escapeHtml(e.prenom)} ${escapeHtml(String(e.nom || '').slice(0, 1))}.${classe ? ' · ' + escapeHtml(classe) : ''}</span>
+         <button type="button" class="ba-fermer" onclick="fermerEleveApercu()">✕ Fermer cet élève</button>` : ''}
        <button type="button" class="ba-retour" onclick="ouvrirInterface('principale')">↩ Application principale</button>`
     : `<span class="ba-titre">🚪 Interface Portier <small>connecté(e) en tant que direction</small></span>
        <button type="button" class="ba-retour" onclick="ouvrirInterface('principale')">↩ Application principale</button>`;
@@ -18132,7 +18211,7 @@ function renderOuvrirInterface(qui){
     <div class="oi-ic" aria-hidden="true">${parent ? '👪' : '🚪'}</div>
     <h2>${parent ? 'Console des parents — aperçu de la direction' : 'Interface Portier'}</h2>
     <p class="hint">${parent
-      ? 'Voyez exactement ce que voient les parents : choisissez un élève en haut de la console. C’est un aperçu en <strong>lecture seule</strong> : aucun paiement, aucune absence ni permission n’est envoyé à la place d’un parent.'
+      ? 'Voyez exactement ce que voient les parents d’un élève. L’aperçu s’ouvre fermé : aucune information d’élève ne s’affiche tant que vous n’en avez pas choisi un (recherche par nom ou par classe). C’est un aperçu en <strong>lecture seule</strong> : aucun paiement, aucune absence ni permission n’est envoyé à la place d’un parent.'
       : 'Utilisez le portail comme le portier : signaler l’arrivée d’un parent (l’enseignant est prévenu), voir les sorties autorisées du jour.'}</p>
     <div class="form-actions" style="justify-content:flex-start;">
       <button type="button" class="btn" onclick="ouvrirInterface('${qui}')">${parent ? 'Ouvrir la console des parents' : 'Ouvrir l’interface Portier'}</button>
