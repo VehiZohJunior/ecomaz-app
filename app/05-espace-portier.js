@@ -155,7 +155,7 @@ const VERSIONS = [
   { version: '2026.12.01-2', nouveautes: {
     commun: [ '📸 Votre photo de profil, comme sur les réseaux sociaux : touchez le rond en haut de l’écran, prenez une photo ou choisissez-en une, recadrez, enregistrez.' ],
     parent: [], portier: [],
-    personnel: [ '👥 Les photos de profil remplacent les initiales dans « Personnes connectées », la liste des parents et les discussions.' ],
+    personnel: [ '👥 Les photos de profil remplacent les initiales dans « Personnes connectées », la liste des parents et les discussions. Sur téléphone : 👥 puis « Moi » pour ajouter la vôtre.' ],
   } },
   { version: '2026.12.01-1', nouveautes: {
     commun: [ '📲 Bouton « Télécharger l’application » toujours visible : l’appli s’installe sur le téléphone, ou la marche à suivre s’affiche (iPhone, Android, ordinateur).' ],

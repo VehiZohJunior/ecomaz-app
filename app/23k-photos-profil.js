@@ -63,7 +63,9 @@ async function installerMonAvatar(){
     b = document.createElement('button');
     b.type = 'button'; b.id = 'monAvatarBtn'; b.className = 'mon-avatar-btn';
     b.setAttribute('onclick', 'ouvrirMaPhoto()');
-    droite.insertBefore(b, droite.firstChild);
+    // Portier : à côté du titre (sa barre du haut est déjà pleine sur téléphone)
+    const titre = document.getElementById('viewTitle');
+    if(ui.role === 'portier' && titre) titre.after(b); else droite.insertBefore(b, droite.firstChild);
   }
   majMonAvatar();
   // Ma propre photo (une seule demande, puis gardée sur le téléphone)

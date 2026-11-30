@@ -2995,7 +2995,7 @@ const VERSIONS = [
   { version: '2026.12.01-2', nouveautes: {
     commun: [ '📸 Votre photo de profil, comme sur les réseaux sociaux : touchez le rond en haut de l’écran, prenez une photo ou choisissez-en une, recadrez, enregistrez.' ],
     parent: [], portier: [],
-    personnel: [ '👥 Les photos de profil remplacent les initiales dans « Personnes connectées », la liste des parents et les discussions.' ],
+    personnel: [ '👥 Les photos de profil remplacent les initiales dans « Personnes connectées », la liste des parents et les discussions. Sur téléphone : 👥 puis « Moi » pour ajouter la vôtre.' ],
   } },
   { version: '2026.12.01-1', nouveautes: {
     commun: [ '📲 Bouton « Télécharger l’application » toujours visible : l’appli s’installe sur le téléphone, ou la marche à suivre s’affiche (iPhone, Android, ordinateur).' ],
@@ -16188,6 +16188,9 @@ function pcMajPanneau(){
   const horsLigne = pc.liste.filter(p => !p.en_ligne);
   el.innerHTML = `
     <div class="cn-tete"><strong>Personnes connectées</strong><button type="button" class="cn-fermer" onclick="pcBasculer(false)" aria-label="Fermer">✕</button></div>
+    <button type="button" class="pc-personne pc-moi" onclick="pcBasculer(false); ouvrirMaPhoto()">
+      <span class="pc-avatar" aria-hidden="true">${typeof photoOuInitiales === 'function' ? photoOuInitiales(session.userId, session.nomComplet) : ''}</span>
+      <span class="pc-txt"><strong>Moi</strong><small>${typeof photoDe === 'function' && photoDe(session.userId) ? 'Changer ma photo de profil' : '📸 Ajouter ma photo de profil'}</small></span></button>
     <details class="pc-groupe" open>
       <summary><span class="pc-voyant vert"></span> Connectées maintenant (${enLigne.length})</summary>
       ${enLigne.length ? `<ul class="pc-liste">${enLigne.map(pcLigne).join('')}</ul>` : '<p class="pc-vide">Personne d’autre n’est connecté pour l’instant.</p>'}
@@ -17876,7 +17879,9 @@ async function installerMonAvatar(){
     b = document.createElement('button');
     b.type = 'button'; b.id = 'monAvatarBtn'; b.className = 'mon-avatar-btn';
     b.setAttribute('onclick', 'ouvrirMaPhoto()');
-    droite.insertBefore(b, droite.firstChild);
+    // Portier : à côté du titre (sa barre du haut est déjà pleine sur téléphone)
+    const titre = document.getElementById('viewTitle');
+    if(ui.role === 'portier' && titre) titre.after(b); else droite.insertBefore(b, droite.firstChild);
   }
   majMonAvatar();
   // Ma propre photo (une seule demande, puis gardée sur le téléphone)

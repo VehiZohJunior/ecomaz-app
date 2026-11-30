@@ -26,6 +26,13 @@ export const SCENES = {
       { nom: 'accueil', titre: 'Votre accueil : les tâches du jour', avant: vue('dashboard'), attente: 1200,
         voix: 'Votre accueil affiche les tâches du jour : l’appel, les devoirs, les notes.',
         etapes: ['Ouvrez EcoMaZ : l’accueil liste vos tâches du jour.', 'Touchez une tâche pour la faire directement.'] },
+      { nom: 'photo-profil', titre: 'Votre photo de profil', avant: `(async () => { ${vue('dashboard')}; await new Promise(r => setTimeout(r, 400)); ouvrirMaPhoto();
+          const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
+          const g = x.createLinearGradient(0, 0, 600, 600); g.addColorStop(0, '#fde68a'); g.addColorStop(1, '#5eead4'); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
+          x.fillStyle = '#0f766e'; x.beginPath(); x.arc(300, 240, 110, 0, 7); x.fill(); x.beginPath(); x.ellipse(300, 560, 210, 170, 0, 0, 7); x.fill();
+          const b = await new Promise(r => c.toBlob(r, 'image/png')); phFichier({ files: [new File([b], 'photo.png', { type: 'image/png' })], value: '' }); })()`, attente: 2000,
+        voix: 'Ajoutez votre photo de profil : touchez le bouton Personnes connectées, puis Moi. Prenez une photo ou choisissez-en une, recadrez, puis enregistrez.',
+        etapes: ['Touchez 👥 (Personnes connectées) en haut, puis la ligne « Moi » (sur ordinateur : le rond avec vos initiales, en haut à droite).', '« Prendre une photo » ou « Choisir une photo », puis recadrez avec 🔍 Agrandir et les flèches.', '« Enregistrer ma photo » : elle remplace vos initiales chez vos collègues (Personnes connectées, discussions). Vous pouvez la changer ou la retirer à tout moment.'] },
       { nom: 'pointage', titre: 'Pointer votre arrivée', avant: `(() => { ${vue('dashboard')}; setTimeout(() => { basculerRubrique('pointage', true); document.getElementById('rub-pointage')?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }, 400); })()`, attente: 1500,
         voix: 'En arrivant à l’école, pointez votre arrivée : touchez Mon pointage, puis Par GPS, ou scannez le QR de l’école. Le soir, pointez votre départ de la même façon.',
         etapes: ['Accueil → touchez la tuile Mon pointage.', 'Touchez Par GPS (un toucher, depuis l’école), ou Scanner le QR de l’école, ou Par photo.', 'Le soir, pointez votre départ de la même façon. Le pointage n’est accepté que dans l’enceinte de l’école.'] },
@@ -63,6 +70,13 @@ export const SCENES = {
       { nom: 'tableau-de-bord', titre: 'Le tableau de bord', avant: vue('dashboard'), attente: 1400,
         voix: 'Le tableau de bord résume la journée : présences, argent encaissé, et ce qui reste à faire.',
         etapes: ['Le tableau de bord s’ouvre à la connexion : chiffres du jour et encaissements.'] },
+      { nom: 'photo-profil', titre: 'Votre photo de profil', avant: `(async () => { ${vue('dashboard')}; await new Promise(r => setTimeout(r, 400)); ouvrirMaPhoto();
+          const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
+          const g = x.createLinearGradient(0, 0, 600, 600); g.addColorStop(0, '#fde68a'); g.addColorStop(1, '#5eead4'); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
+          x.fillStyle = '#0f766e'; x.beginPath(); x.arc(300, 240, 110, 0, 7); x.fill(); x.beginPath(); x.ellipse(300, 560, 210, 170, 0, 0, 7); x.fill();
+          const b = await new Promise(r => c.toBlob(r, 'image/png')); phFichier({ files: [new File([b], 'photo.png', { type: 'image/png' })], value: '' }); })()`, attente: 2000,
+        voix: 'Ajoutez votre photo de profil : touchez le bouton Personnes connectées, puis Moi. Prenez une photo ou choisissez-en une, recadrez, puis enregistrez.',
+        etapes: ['Touchez 👥 (Personnes connectées) en haut, puis la ligne « Moi » (sur ordinateur : le rond avec vos initiales, en haut à droite).', '« Prendre une photo » ou « Choisir une photo », puis recadrez avec 🔍 Agrandir et les flèches.', '« Enregistrer ma photo » : elle remplace vos initiales chez vos collègues (Personnes connectées, discussions). Vous pouvez la changer ou la retirer à tout moment.'] },
       { nom: 'a-faire', titre: 'À faire aujourd’hui', avant: `(() => { ${vue('dashboard')}; setTimeout(() => { basculerRubrique('afaire', true); document.getElementById('rub-afaire')?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }, 400); })()`, attente: 1400,
         voix: 'La tuile À faire donne les priorités du jour, avec un bouton à chaque ligne.',
         etapes: ['Touchez la tuile À faire : les priorités du jour.', 'Chaque ligne a son bouton : Faire l’appel, Voir et contacter, Relancer…'] },
@@ -112,6 +126,13 @@ export const SCENES = {
       { nom: 'tableau-de-bord', titre: 'L’école d’un coup d’œil', avant: vue('dashboard'), attente: 1400,
         voix: 'Le tableau de bord montre l’école d’un coup d’œil : présences, encaissements, recouvrement.',
         etapes: ['Le tableau de bord s’ouvre à la connexion : présences, encaissements, recouvrement.'] },
+      { nom: 'photo-profil', titre: 'Votre photo de profil', avant: `(async () => { ${vue('dashboard')}; await new Promise(r => setTimeout(r, 400)); ouvrirMaPhoto();
+          const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
+          const g = x.createLinearGradient(0, 0, 600, 600); g.addColorStop(0, '#fde68a'); g.addColorStop(1, '#5eead4'); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
+          x.fillStyle = '#0f766e'; x.beginPath(); x.arc(300, 240, 110, 0, 7); x.fill(); x.beginPath(); x.ellipse(300, 560, 210, 170, 0, 0, 7); x.fill();
+          const b = await new Promise(r => c.toBlob(r, 'image/png')); phFichier({ files: [new File([b], 'photo.png', { type: 'image/png' })], value: '' }); })()`, attente: 2000,
+        voix: 'Ajoutez votre photo de profil : touchez le bouton Personnes connectées, puis Moi. Prenez une photo ou choisissez-en une, recadrez, puis enregistrez.',
+        etapes: ['Touchez 👥 (Personnes connectées) en haut, puis la ligne « Moi » (sur ordinateur : le rond avec vos initiales, en haut à droite).', '« Prendre une photo » ou « Choisir une photo », puis recadrez avec 🔍 Agrandir et les flèches.', '« Enregistrer ma photo » : elle remplace vos initiales chez vos collègues (Personnes connectées, discussions). Vous pouvez la changer ou la retirer à tout moment.'] },
       { nom: 'assistant', titre: 'L’assistant vous prévient', avant: `(() => { ${vue('dashboard')}; setTimeout(() => { basculerRubrique('afaire', true); document.getElementById('rub-afaire')?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }, 400); })()`, attente: 1400,
         voix: 'À faire aujourd’hui repère ce qui demande une action : absences répétées, retards de paiement, parents non reliés.',
         etapes: ['Touchez la tuile À faire : appels manquants, élèves absents aux derniers appels, retards de paiement, parents non reliés.', 'Chaque ligne a son bouton pour agir tout de suite.'] },

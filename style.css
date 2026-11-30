@@ -2969,3 +2969,10 @@ body.pc-ouvert .topbar{ z-index:310; }
 .ph-deplacer{ display:flex; justify-content:center; gap:6px; margin-top:6px; }
 .ph-choix{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; width:100%; }
 .ph-choix .btn{ flex:1 1 140px; justify-content:center; cursor:pointer; }
+.pc-moi{ border:1px dashed var(--border-strong); margin-bottom:8px; }
+/* Téléphone, personnel : l'en-tête est plein — « Ma photo » passe par 👥 (ligne « Moi ») */
+@media (max-width:900px){
+  body:not(.theme-parent):not(.theme-portier) .topbar #monAvatarBtn{ display:none; }
+}
+body.theme-parent .mon-avatar-btn, body.theme-portier .mon-avatar-btn{ width:36px; height:36px; min-width:36px; }
+.topbar > .mon-avatar-btn{ flex:0 0 auto; align-self:center; margin-left:8px; }

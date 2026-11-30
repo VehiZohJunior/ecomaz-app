@@ -120,6 +120,9 @@ function pcMajPanneau(){
   const horsLigne = pc.liste.filter(p => !p.en_ligne);
   el.innerHTML = `
     <div class="cn-tete"><strong>Personnes connectées</strong><button type="button" class="cn-fermer" onclick="pcBasculer(false)" aria-label="Fermer">✕</button></div>
+    <button type="button" class="pc-personne pc-moi" onclick="pcBasculer(false); ouvrirMaPhoto()">
+      <span class="pc-avatar" aria-hidden="true">${typeof photoOuInitiales === 'function' ? photoOuInitiales(session.userId, session.nomComplet) : ''}</span>
+      <span class="pc-txt"><strong>Moi</strong><small>${typeof photoDe === 'function' && photoDe(session.userId) ? 'Changer ma photo de profil' : '📸 Ajouter ma photo de profil'}</small></span></button>
     <details class="pc-groupe" open>
       <summary><span class="pc-voyant vert"></span> Connectées maintenant (${enLigne.length})</summary>
       ${enLigne.length ? `<ul class="pc-liste">${enLigne.map(pcLigne).join('')}</ul>` : '<p class="pc-vide">Personne d’autre n’est connecté pour l’instant.</p>'}
