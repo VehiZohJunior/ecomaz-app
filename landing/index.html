@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EcoMaZ — Gestion scolaire de la garderie à l'université | Côte d'Ivoire</title>
 <link rel="canonical" href="https://vehizohjunior.github.io/ecomaz-app/landing/">
-<meta name="description" content="Présences, parents prévenus, paiement Mobile Money, comptabilité : EcoMaZ gère votre école de la garderie à l'université. Conçu à Abidjan.">
+<meta name="description" content="Appel en 20 secondes, parents informés, paiement Mobile Money, comptabilité : EcoMaZ gère votre école de la garderie à l'université. Conçu à Abidjan.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="EcoMaZ — Gestion scolaire de la garderie à l'université">
-<meta property="og:description" content="Présences, parents prévenus, paiement Mobile Money, comptabilité : EcoMaZ gère votre école. Conçu à Abidjan.">
+<meta property="og:description" content="Appel, parents informés, Mobile Money, comptabilité : EcoMaZ gère votre école. Conçu à Abidjan.">
 <meta property="og:url" content="https://vehizohjunior.github.io/ecomaz-app/landing/">
 <meta property="og:image" content="https://vehizohjunior.github.io/ecomaz-app/landing/partage.png">
 <meta property="og:image:width" content="1200">
@@ -16,133 +16,265 @@
 <meta property="og:image:alt" content="EcoMaZ — gestion scolaire, de la garderie à l'université. Conçu à Abidjan.">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="fr_FR">
-<meta name="theme-color" content="#14392d">
+<meta name="theme-color" content="#0B1640">
 <link rel="icon" href="../icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../ecomaz-tokens.css">
-<link rel="stylesheet" href="../ecomaz-motion.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="lien-evitement" href="#contenu">Aller au contenu</a>
 
-<header class="nav">
+<header class="nav" id="nav">
   <div class="conteneur nav-ligne">
     <a class="logo" href="#haut" aria-label="EcoMaZ, retour en haut"><span class="logo-e" aria-hidden="true">E</span><span class="logo-nom">EcoMaZ</span></a>
     <nav class="nav-liens" aria-label="Sections">
+      <a href="#pour-qui">Pour qui ?</a>
       <a href="#fonctionnalites">Fonctionnalités</a>
-      <a href="#donnees">Vos données</a>
       <a href="#tarifs">Tarifs</a>
       <a href="#questions">Questions</a>
     </nav>
-    <a class="btn-or btn-nav em-press" data-cfg-href="whatsapp" href="#contact">Demander une démo</a>
+    <a class="btn btn-menthe btn-nav" data-cfg-href="whatsapp" href="#contact">Demander une démo</a>
   </div>
 </header>
 
 <main id="contenu">
 <section class="hero" id="haut">
-  <div class="orbite" aria-hidden="true"><span class="orbite-point orbite-point--or"></span><span class="orbite-point orbite-point--terre"></span></div>
+  <div class="hero-fond" aria-hidden="true"></div>
   <div class="conteneur hero-grille">
     <div class="hero-texte">
-      <p class="sur-titre pilule em-rise-lg" style="animation-delay:80ms">Gestion scolaire · De la garderie à l'université</p>
-      <h1 class="em-rise-lg" style="animation-delay:180ms">L'école tourne.<br>Les parents sont rassurés.<br><span class="or">Vous pilotez.</span></h1>
-      <p class="hero-para em-rise-lg" style="animation-delay:300ms">Présences, messages aux familles, paiements Mobile Money, comptabilité et emplois du temps réunis dans une seule application, pensée pour les écoles de Côte d'Ivoire.</p>
-      <div class="hero-boutons em-rise-lg" style="animation-delay:420ms">
-        <a class="btn-or btn-grand btn-reflet em-press" data-cfg-href="whatsapp" href="#contact">Demander une démo <svg class="ico ico-fleche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg></a>
-        <a class="btn-contour btn-grand em-press" href="#fonctionnalites">Voir les fonctionnalités</a>
+      <p class="pilule apparait" style="--d:60ms"><span class="point-vert" aria-hidden="true"></span><span>En service à <strong data-cfg="ecolePilote">SUCCESS KIDS</strong>, Abidjan</span></p>
+      <h1 class="apparait" style="--d:140ms">Toute votre école,<br><span class="surligne">dans la poche.</span></h1>
+      <p class="hero-para apparait" style="--d:240ms">L’appel, les parents, la scolarité par Mobile Money, la comptabilité et le portail : une seule application, pensée pour les écoles de Côte d’Ivoire, de la garderie à l’université.</p>
+      <div class="hero-boutons apparait" style="--d:340ms">
+        <a class="btn btn-menthe btn-grand btn-reflet" data-cfg-href="whatsapp" href="#contact">Demander une démo <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg></a>
+        <a class="btn btn-contour btn-grand" href="https://vehizohjunior.github.io/ecomaz-demo/" target="_blank" rel="noopener">Essayer l’application</a>
       </div>
-      <p class="preuve em-rise-lg" style="animation-delay:540ms"><span class="point-vert" aria-hidden="true"></span>En service à l'école <strong data-cfg="ecolePilote">SUCCESS KIDS</strong>, Abidjan, depuis <span data-cfg="enServiceDepuis">août 2026</span></p>
+      <ul class="hero-atouts apparait" style="--d:440ms">
+        <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Rien à installer</li>
+        <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Marche même sans internet</li>
+        <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Données protégées</li>
+      </ul>
     </div>
-    <div class="hero-visuel" aria-hidden="true">
-      <div class="telephone em-float">
-        <div class="ecran">
-          <div class="mini-tete"><span class="mini-logo">E</span><span>EcoMaZ Parents</span></div>
-          <div class="mini-salut">Bonjour !</div>
-          <div class="mini-carte">
-            <div class="mini-ligne"><span class="mini-avatar">KA</span><span><b>Prénom N.</b><br><small>CP1 · Actif</small></span></div>
-            <div class="mini-libelle">Présence de la semaine</div>
-            <div class="mini-progression"><span class="em-fill-x" style="animation-delay:900ms"></span></div>
-          </div>
-          <div class="notifs">
-            <div class="notif notif-1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg><span><b>Début des cours · 7h30</b><small>Annonce de l'école</small></span></div>
-            <div class="notif notif-2"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg><span><b>Paiement reçu</b><small>Scolarité réglée par Mobile Money</small></span></div>
-            <div class="notif notif-3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 18h-5" /><path d="M18 14h-8" /><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2" /><rect width="8" height="4" x="10" y="6" rx="1" /></svg><span><b>Nouvelle actualité</b><small>Réunion des parents samedi à 8h</small></span></div>
-          </div>
+    <div class="hero-visuel apparait" style="--d:200ms">
+      <svg class="scene" viewBox="0 0 600 520" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="sh-soleil" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3DDC97" stop-opacity=".55"/><stop offset="1" stop-color="#3DDC97" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sh-mur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6EBF7"/></linearGradient>
+    <linearGradient id="sh-toit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9643F"/><stop offset="1" stop-color="#B8472B"/></linearGradient>
+    <linearGradient id="sh-sol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2C6E"/><stop offset="1" stop-color="#111E50"/></linearGradient>
+  </defs>
+  <circle cx="470" cy="96" r="96" fill="url(#sh-soleil)"/>
+  <circle class="sc-soleil" cx="470" cy="96" r="38" fill="#3DDC97"/>
+  <g class="sc-craie" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 70 l10 -26 l10 26 M64 60 h12"/><path d="M96 44 v26 h9 a6 6 0 0 0 0 -13 h-9 m9 0 a6 6 0 0 0 0 -13 h-9"/><path d="M142 50 a11 11 0 1 0 0 16"/>
+    <path d="M300 54 l5 11 l12 1 l-9 8 l3 12 l-11 -6 l-11 6 l3 -12 l-9 -8 l12 -1 z"/>
+    <path d="M200 92 h16 m-8 -8 v16 M228 92 h16 M262 86 h14 m-14 10 h14"/>
+  </g>
+  <ellipse cx="300" cy="430" rx="300" ry="76" fill="url(#sh-sol)"/>
+  <ellipse cx="300" cy="414" rx="268" ry="40" fill="#22326B" opacity=".55"/>
+  <!-- École -->
+  <g class="sc-ecole" transform="translate(-34 26) scale(.9)">
+    <rect x="96" y="246" width="300" height="160" rx="10" fill="url(#sh-mur)"/>
+    <path d="M78 252 L246 168 L414 252 Z" fill="url(#sh-toit)"/>
+    <path d="M78 252 L414 252" stroke="#8F351F" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="246" cy="214" r="18" fill="#FFFFFF"/><circle cx="246" cy="214" r="13" fill="#0B1640"/>
+    <path d="M246 206 v8 l6 4" stroke="#3DDC97" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <rect x="186" y="262" width="120" height="26" rx="8" fill="#0B1640"/>
+    <text x="246" y="281" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="15" letter-spacing="3" fill="#3DDC97">ÉCOLE</text>
+    <g fill="#0B1640"><rect x="118" y="300" width="44" height="40" rx="6"/><rect x="176" y="300" width="44" height="40" rx="6"/><rect x="272" y="300" width="44" height="40" rx="6"/><rect x="330" y="300" width="44" height="40" rx="6"/></g>
+    <g stroke="#3DDC97" stroke-width="3" opacity=".9"><path d="M140 300 v40 M118 320 h44 M198 300 v40 M176 320 h44 M294 300 v40 M272 320 h44 M352 300 v40 M330 320 h44"/></g>
+    <rect x="226" y="330" width="40" height="76" rx="6" fill="#1B2C6E"/><circle cx="258" cy="370" r="3" fill="#3DDC97"/>
+    <path d="M412 252 V 150" stroke="#C6CEEA" stroke-width="4" stroke-linecap="round"/>
+    <path class="sc-drapeau" d="M414 152 h34 l-8 10 l8 10 h-34 z" fill="#3DDC97"/>
+  </g>
+  <!-- Flamboyant -->
+  <g class="sc-arbre">
+    <path d="M520 410 C 516 360 512 330 498 304 M512 350 C 530 330 548 322 566 318 M506 330 C 486 318 470 314 452 316" stroke="#6B3F2A" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <g class="sc-feuillage">
+      <ellipse cx="508" cy="294" rx="92" ry="40" fill="#C8432A"/>
+      <ellipse cx="470" cy="300" rx="54" ry="28" fill="#E4572E"/>
+      <ellipse cx="552" cy="300" rx="52" ry="26" fill="#E4572E"/>
+      <ellipse cx="512" cy="276" rx="60" ry="26" fill="#F2774A"/>
+      <g fill="#FFB38A"><circle cx="470" cy="286" r="4"/><circle cx="500" cy="270" r="3.5"/><circle cx="536" cy="282" r="4"/><circle cx="560" cy="296" r="3"/><circle cx="450" cy="302" r="3"/><circle cx="520" cy="300" r="3.5"/><circle cx="488" cy="306" r="3"/></g>
+      <g fill="#2E8B57"><ellipse cx="438" cy="292" rx="12" ry="5" transform="rotate(-20 438 292)"/><ellipse cx="580" cy="286" rx="12" ry="5" transform="rotate(25 580 286)"/></g>
+    </g>
+    <g class="sc-petales" fill="#F2774A"><circle cx="470" cy="360" r="3"/><circle cx="540" cy="380" r="2.5"/><circle cx="500" cy="396" r="3"/></g>
+  </g>
+  <!-- Portail -->
+  <g class="sc-portail" transform="translate(-6 14)">
+    <rect x="24" y="322" width="16" height="86" rx="4" fill="#C6CEEA"/><rect x="20" y="314" width="24" height="12" rx="4" fill="#E2E6F0"/>
+    <g stroke="#C6CEEA" stroke-width="4" stroke-linecap="round"><path d="M40 340 H 86 M40 396 H 86 M52 340 v56 M64 340 v56 M76 340 v56"/></g>
+  </g>
+  <!-- Parent et enfant -->
+  <g class="sc-famille" transform="translate(-14 14)">
+    <circle cx="92" cy="350" r="12" fill="#7A4A32"/>
+    <path d="M74 412 c0 -30 8 -46 18 -46 s18 16 18 46 z" fill="#3DDC97"/>
+    <path d="M106 384 l14 8" stroke="#7A4A32" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="128" cy="374" r="9" fill="#7A4A32"/>
+    <path d="M116 412 c0 -20 5 -30 12 -30 s12 10 12 30 z" fill="#F2B84B"/>
+    <rect x="134" y="386" width="12" height="16" rx="3" fill="#E4572E"/>
+  </g>
+</svg>
+      <figure class="telephone tel-arriere flotte-lent"><span class="tel-encoche" aria-hidden="true"></span><img src="images/enseignant-appel.webp" width="560" height="1212" alt="Écran de l’appel d’une classe dans EcoMaZ" loading="lazy" decoding="async"></figure>
+      <figure class="telephone tel-avant flotte"><span class="tel-encoche" aria-hidden="true"></span><img src="images/parent-accueil.webp" width="560" height="1212" alt="Accueil de la console parent dans EcoMaZ" loading="lazy" decoding="async"></figure>
+      <div class="puce-flottante puce-1" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></svg><span><b>Appel validé · CP1</b><small>8 présents · 7h58</small></span></div>
+      <div class="puce-flottante puce-2" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 21H2" /><path d="M10 3H7a2 2 0 00-2 2v16" /><path d="M14 12h.01" /><path d="M19 21V5a2 2 0 00-1.675-1.974l-6.163-1.013A1 1 0 0010 3v18a1 1 0 001.124.992z" /><path d="M22 21h-3" /></svg><span><b>Papa de Boris est au portail</b><small>L’enseignant est prévenu</small></span></div>
+      <div class="puce-flottante puce-3" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg><span><b>Scolarité reçue</b><small>Mobile Money · reçu envoyé</small></span></div>
+    </div>
+  </div>
+  <svg class="hero-vague" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 240 90 480 0 720 30 C 960 60 1200 10 1440 40 V 80 H 0 Z" fill="var(--em-bg)"/></svg>
+</section>
+
+<div class="bandeau" aria-label="Niveaux couverts">
+  <div class="bandeau-piste"><div class="bandeau-lot"><span>Garderie</span><span>Maternelle</span><span>Primaire</span><span>Collège</span><span>Lycée</span><span>Grande école</span><span>Université</span></div><div class="bandeau-lot" aria-hidden="true"><span>Garderie</span><span>Maternelle</span><span>Primaire</span><span>Collège</span><span>Lycée</span><span>Grande école</span><span>Université</span></div></div>
+</div>
+
+<section class="section" id="pour-qui" aria-labelledby="titre-pour-qui">
+  <div class="conteneur">
+    <p class="sur-titre">Pour qui ?</p>
+    <h2 id="titre-pour-qui">Une application pour chaque personne de l’école.</h2>
+    <p class="intro">Chacun a son espace, avec seulement ce qui le concerne. Touchez un rôle pour voir son écran.</p>
+    <div class="roles">
+      <div class="roles-onglets" role="tablist" aria-label="Rôles">
+        <button type="button" class="role-onglet" role="tab" id="onglet-direction" aria-controls="panneau-direction" aria-selected="true" tabindex="0"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 3h20" /><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3" /><path d="m7 21 5-5 5 5" /></svg><span>Direction</span></button>
+        <button type="button" class="role-onglet" role="tab" id="onglet-secretariat" aria-controls="panneau-secretariat" aria-selected="false" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 17V7" /><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8" /><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /></svg><span>Secrétariat</span></button>
+        <button type="button" class="role-onglet" role="tab" id="onglet-enseignants" aria-controls="panneau-enseignants" aria-selected="false" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /><path d="M2 6h4" /><path d="M2 10h4" /><path d="M2 14h4" /><path d="M2 18h4" /><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></svg><span>Enseignants</span></button>
+        <button type="button" class="role-onglet" role="tab" id="onglet-parents" aria-controls="panneau-parents" aria-selected="false" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16" /><path d="m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95" /><path d="m2 15 6 6" /><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91" /></svg><span>Parents</span></button>
+        <button type="button" class="role-onglet" role="tab" id="onglet-portier" aria-controls="panneau-portier" aria-selected="false" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /><circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></svg><span>Portier</span></button>
+      </div>
+      <div class="role-panneau" role="tabpanel" id="panneau-direction" aria-labelledby="onglet-direction">
+        <div class="role-texte">
+          <p class="role-nom">Direction</p>
+          <h3>L’école d’un coup d’œil</h3>
+          <ul class="coches"><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Encaissements, présences et retards du jour en un écran</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Un assistant signale ce qui demande votre attention</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Pointage des enseignants, rapport d’activité, validations</li></ul>
         </div>
+        <div class="role-ecran"><figure class="telephone "><span class="tel-encoche" aria-hidden="true"></span><img src="images/direction-tableau.webp" width="560" height="1212" alt="Écran direction dans EcoMaZ" loading="lazy" decoding="async"></figure></div>
+      </div>
+      <div class="role-panneau" role="tabpanel" id="panneau-secretariat" aria-labelledby="onglet-secretariat" hidden>
+        <div class="role-texte">
+          <p class="role-nom">Secrétariat</p>
+          <h3>Encaisser, inscrire, informer</h3>
+          <ul class="coches"><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Scolarité, reçus et relances polies par WhatsApp</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Inscriptions, fiches élèves, registre des notes du jour</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Rapport financier et exports Excel</li></ul>
+        </div>
+        <div class="role-ecran"><figure class="telephone "><span class="tel-encoche" aria-hidden="true"></span><img src="images/secretariat-scolarite.webp" width="560" height="1212" alt="Écran secrétariat dans EcoMaZ" loading="lazy" decoding="async"></figure></div>
+      </div>
+      <div class="role-panneau" role="tabpanel" id="panneau-enseignants" aria-labelledby="onglet-enseignants" hidden>
+        <div class="role-texte">
+          <p class="role-nom">Enseignants</p>
+          <h3>La classe, sans paperasse</h3>
+          <ul class="coches"><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>L’appel en 20 secondes, même hors connexion</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Cahier de textes, notes (même en photo), bulletins</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Pointage d’arrivée par QR code ou lien GPS</li></ul>
+        </div>
+        <div class="role-ecran"><figure class="telephone "><span class="tel-encoche" aria-hidden="true"></span><img src="images/enseignant-appel.webp" width="560" height="1212" alt="Écran enseignants dans EcoMaZ" loading="lazy" decoding="async"></figure></div>
+      </div>
+      <div class="role-panneau" role="tabpanel" id="panneau-parents" aria-labelledby="onglet-parents" hidden>
+        <div class="role-texte">
+          <p class="role-nom">Parents</p>
+          <h3>Rassurés, tous les jours</h3>
+          <ul class="coches"><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Présence de l’enfant, devoirs, notes et bulletins</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Payer la scolarité, signaler une absence, demander une permission</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Le groupe WhatsApp et les pages officielles de l’école</li></ul>
+        </div>
+        <div class="role-ecran"><figure class="telephone "><span class="tel-encoche" aria-hidden="true"></span><img src="images/parent-accueil.webp" width="560" height="1212" alt="Écran parents dans EcoMaZ" loading="lazy" decoding="async"></figure></div>
+      </div>
+      <div class="role-panneau" role="tabpanel" id="panneau-portier" aria-labelledby="onglet-portier" hidden>
+        <div class="role-texte">
+          <p class="role-nom">Portier</p>
+          <h3>Le portail, simplement</h3>
+          <ul class="coches"><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Signaler l’arrivée d’un parent en deux touches</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Les sorties autorisées du jour, avec qui vient chercher l’enfant</li><li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Fonctionne sur n’importe quel téléphone</li></ul>
+        </div>
+        <div class="role-ecran"><figure class="telephone "><span class="tel-encoche" aria-hidden="true"></span><img src="images/portier.webp" width="560" height="1212" alt="Écran portier dans EcoMaZ" loading="lazy" decoding="async"></figure></div>
       </div>
     </div>
   </div>
 </section>
 
-<div class="bandeau" aria-label="Niveaux couverts">
-  <div class="bandeau-piste"><span>Garderie · Maternelle · Primaire · Collège · Lycée · Grande école · Université · </span><span aria-hidden="true">Garderie · Maternelle · Primaire · Collège · Lycée · Grande école · Université · </span></div>
-</div>
-
-<section class="section" id="fonctionnalites" aria-labelledby="titre-fonctions">
+<section class="section section--douce" id="fonctionnalites" aria-labelledby="titre-fonctions">
   <div class="conteneur">
     <p class="sur-titre">Tout en un</p>
     <h2 id="titre-fonctions">Ce qui prenait des heures se fait en quelques gestes.</h2>
     <div class="grille-fonctions">
-      <article class="carte-fonction em-reveal">
-        <span class="pastille pastille--vert"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg></span>
-        <h3>Présences en temps réel</h3>
-        <p>L'appel des élèves en quelques touches, le pointage des enseignants par badge QR ou par lien GPS : la direction voit qui est là, dès le matin.</p>
+      <article class="carte-fonction revele">
+        <span class="pastille pastille--menthe"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></svg></span>
+        <h3>L’appel en 20 secondes</h3>
+        <p>« Tous présents », puis Absent ou Retard : l’appel est validé et la direction voit chaque classe en direct. Aussi pour la cantine, le sport et le renforcement.</p>
       </article>
-      <article class="carte-fonction em-reveal">
-        <span class="pastille pastille--terre"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg></span>
-        <h3>Parents prévenus aussitôt</h3>
-        <p>Une absence ou un retard est signalé au parent par SMS et dans sa console, sans que le secrétariat ait à téléphoner.</p>
+      <article class="carte-fonction revele">
+        <span class="pastille pastille--corail"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg></span>
+        <h3>Parents informés aussitôt</h3>
+        <p>Absences, retards, devoirs, notes, bulletins, menus et annonces arrivent sur le téléphone du parent, dans son espace à lui.</p>
       </article>
-      <article class="carte-fonction em-reveal">
-        <span class="pastille pastille--or"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" /></svg></span>
-        <h3>Paiement Mobile Money</h3>
-        <p>Les familles peuvent régler la scolarité depuis leur téléphone ; chaque paiement arrive directement dans la comptabilité.</p>
+      <article class="carte-fonction revele">
+        <span class="pastille pastille--or"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg></span>
+        <h3>Scolarité par Mobile Money</h3>
+        <p>Les familles paient depuis leur téléphone ; le paiement arrive dans la comptabilité avec son reçu, sans file d’attente.</p>
       </article>
-      <article class="carte-fonction em-reveal">
-        <span class="pastille pastille--vert"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 21H2" /><path d="M10 3H7a2 2 0 00-2 2v16" /><path d="M14 12h.01" /><path d="M19 21V5a2 2 0 00-1.675-1.974l-6.163-1.013A1 1 0 0010 3v18a1 1 0 001.124.992z" /><path d="M22 21h-3" /></svg></span>
-        <h3>Arrivées des parents signalées</h3>
-        <p>Au portail, le portier signale l'arrivée d'un parent : l'enseignant concerné est prévenu sans quitter sa classe.</p>
+      <article class="carte-fonction revele">
+        <span class="pastille pastille--menthe"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 21H2" /><path d="M10 3H7a2 2 0 00-2 2v16" /><path d="M14 12h.01" /><path d="M19 21V5a2 2 0 00-1.675-1.974l-6.163-1.013A1 1 0 0010 3v18a1 1 0 001.124.992z" /><path d="M22 21h-3" /></svg></span>
+        <h3>Le portail sous contrôle</h3>
+        <p>Le portier signale l’arrivée d’un parent, voit les sorties autorisées du jour ; l’enseignant est prévenu sans quitter sa classe.</p>
       </article>
-      <article class="carte-fonction em-reveal">
-        <span class="pastille pastille--terre"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg></span>
+      <article class="carte-fonction revele">
+        <span class="pastille pastille--corail"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg></span>
         <h3>Comptabilité complète</h3>
-        <p>Scolarité, salaires, dépenses, budget, rapprochement bancaire et plan SYSCOHADA, avec reçus imprimables.</p>
+        <p>Scolarité, salaires, dépenses, budget, rapport financier et plan SYSCOHADA, avec reçus et exports Excel.</p>
       </article>
-      <article class="carte-fonction em-reveal">
-        <span class="pastille pastille--or"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M8 13h.01" /><path d="M12 13h.01" /><path d="M16 13h.01" /><path d="M8 17h.01" /><path d="M12 17h.01" /><path d="M16 17h.01" /></svg></span>
-        <h3>Emplois du temps et programmes</h3>
-        <p>Les emplois du temps par classe et le suivi des programmes, partagés avec chaque enseignant.</p>
+      <article class="carte-fonction revele">
+        <span class="pastille pastille--or"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" /></svg></span>
+        <h3>Remplissage intelligent</h3>
+        <p>Une photo d’un cahier, une note vocale ou un texte : les formulaires se remplissent tout seuls. Vous vérifiez, vous enregistrez.</p>
+      </article>
+      <article class="carte-fonction revele">
+        <span class="pastille pastille--menthe"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg></span>
+        <h3>Une équipe connectée</h3>
+        <p>Qui est connecté en ce moment, messages entre collègues, photos de profil : l’école travaille ensemble, même à distance.</p>
+      </article>
+      <article class="carte-fonction revele">
+        <span class="pastille pastille--corail"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg></span>
+        <h3>Rapports en un toucher</h3>
+        <p>Rapport général du mois, rapport d’activité des enseignants, registre du jour : tout se télécharge et s’imprime.</p>
+      </article>
+      <article class="carte-fonction revele">
+        <span class="pastille pastille--or"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22v-5" /><path d="M15 8V2" /><path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" /><path d="M9 8V2" /></svg></span>
+        <h3>Même sans internet</h3>
+        <p>L’application s’ouvre et enregistre même hors connexion ; tout part automatiquement dès que le réseau revient.</p>
       </article>
     </div>
   </div>
 </section>
 
-<section class="section section--douce" aria-labelledby="titre-journee">
+<section class="section" aria-labelledby="titre-journee">
   <div class="conteneur">
     <p class="sur-titre">Une journée avec EcoMaZ</p>
-    <h2 id="titre-journee">Du portail au bulletin, chacun a son espace.</h2>
-    <ol class="frise">
-      <span class="frise-ligne" aria-hidden="true"></span>
-      <li class="etape em-reveal"><span class="etape-point" aria-hidden="true"></span><span class="etape-heure">7h30</span><h3>Au portail</h3><p>Les enseignants pointent leur arrivée ; le portier signale les parents qui se présentent.</p></li>
-      <li class="etape em-reveal"><span class="etape-point" aria-hidden="true"></span><span class="etape-heure">9h00</span><h3>L'appel</h3><p>L'appel est fait en classe ; les parents des absents sont prévenus aussitôt.</p></li>
-      <li class="etape em-reveal"><span class="etape-point" aria-hidden="true"></span><span class="etape-heure">12h00</span><h3>La gestion</h3><p>Le secrétariat encaisse la scolarité, imprime les reçus, met à jour les fiches des élèves.</p></li>
-      <li class="etape em-reveal"><span class="etape-point" aria-hidden="true"></span><span class="etape-heure">16h00</span><h3>La sortie</h3><p>Les parents arrivent, l'enseignant est prévenu ; le soir, chacun retrouve les actualités et le tableau d'honneur.</p></li>
+    <h2 id="titre-journee">Du portail au bulletin, tout s’enchaîne.</h2>
+    <ol class="journee">
+      <li class="moment revele"><span class="moment-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg></span><span class="moment-heure">7h30</span><h3>Au portail</h3><p>Les enseignants pointent leur arrivée ; le portier accueille les parents.</p></li>
+      <li class="moment revele"><span class="moment-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></svg></span><span class="moment-heure">8h00</span><h3>L’appel</h3><p>L’appel est fait en classe ; les parents des absents sont prévenus aussitôt.</p></li>
+      <li class="moment revele"><span class="moment-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 17V7" /><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8" /><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /></svg></span><span class="moment-heure">12h00</span><h3>La gestion</h3><p>Le secrétariat encaisse, imprime les reçus, fait l’appel de la cantine.</p></li>
+      <li class="moment revele"><span class="moment-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg></span><span class="moment-heure">16h30</span><h3>La sortie</h3><p>Les parents arrivent, l’enseignant est prévenu ; le soir, le registre du jour est validé.</p></li>
     </ol>
   </div>
 </section>
 
 <section class="section" id="donnees" aria-labelledby="titre-donnees">
   <div class="conteneur">
-    <div class="carte-donnees em-reveal">
-      <h2 id="titre-donnees">Vos données restent les vôtres.</h2>
-      <p>Chaque école est cloisonnée au niveau même de la base de données : une autre école ne peut techniquement pas voir vos élèves, vos notes ou vos comptes. EcoMaZ héberge et protège ces données pour vous, sans jamais les vendre ni les utiliser à d'autres fins.</p>
-      <ul class="garanties">
-        <li><span class="cadenas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg></span>Cloisonnement strict entre les écoles</li>
-        <li><span class="cadenas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg></span>Accès personnel, selon le rôle de chacun</li>
-        <li><span class="cadenas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg></span>Aucune revente, aucune publicité</li>
-      </ul>
+    <div class="carte-donnees revele">
+      <svg class="illu-bouclier" viewBox="0 0 200 220" aria-hidden="true" focusable="false">
+  <path d="M100 12 L178 42 V 106 C 178 156 144 192 100 208 C 56 192 22 156 22 106 V 42 Z" fill="#0B1640"/>
+  <path d="M100 30 L162 54 V 106 C 162 146 136 176 100 190 C 64 176 38 146 38 106 V 54 Z" fill="#111E50" stroke="#3DDC97" stroke-width="3"/>
+  <rect x="72" y="96" width="56" height="44" rx="10" fill="#3DDC97"/>
+  <path d="M82 96 v-12 a18 18 0 0 1 36 0 v12" fill="none" stroke="#3DDC97" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="100" cy="116" r="6" fill="#0B1640"/><path d="M100 120 v10" stroke="#0B1640" stroke-width="5" stroke-linecap="round"/>
+</svg>
+      <div>
+        <h2 id="titre-donnees">Vos données restent les vôtres.</h2>
+        <p>Chaque école est cloisonnée au niveau même de la base de données : une autre école ne peut techniquement pas voir vos élèves, vos notes ou vos comptes. EcoMaZ héberge, sauvegarde et protège ces données pour vous, sans jamais les vendre ni les utiliser à d’autres fins.</p>
+        <ul class="coches coches--clair">
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Cloisonnement strict entre les écoles</li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Accès personnel, selon le rôle de chacun</li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Aucune revente, aucune publicité</li>
+        </ul>
+      </div>
     </div>
   </div>
 </section>
@@ -152,15 +284,27 @@
     <p class="sur-titre">Tarifs</p>
     <h2 id="titre-tarifs">Un prix clair, sans surprise.</h2>
     <div class="grille-tarifs">
-      <article class="carte-tarif em-reveal">
+      <article class="carte-tarif revele">
+        <span class="pastille pastille--or"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></svg></span>
         <h3>Installation</h3>
         <p class="prix">200 000 <span>F CFA</span></p>
-        <p class="tarif-note">Paiement unique : mise en place, paramétrage de votre école et prise en main.</p>
+        <p class="tarif-note">Paiement unique.</p>
+        <ul class="coches">
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Mise en place de l’application</li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Paramétrage de votre école (classes, frais, personnel)</li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Prise en main avec votre équipe</li>
+        </ul>
       </article>
-      <article class="carte-tarif carte-tarif--forte em-reveal">
+      <article class="carte-tarif carte-tarif--forte revele">
+        <span class="pastille pastille--menthe"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></svg></span>
         <h3>Entretien technique</h3>
         <p class="prix">50 000 <span>F CFA / an</span></p>
-        <p class="tarif-note">Hébergement, sauvegardes, mises à jour et assistance.</p>
+        <p class="tarif-note">Tout compris, toute l’année.</p>
+        <ul class="coches coches--clair">
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Hébergement et sauvegardes</li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Mises à jour et nouveautés</li>
+          <li><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>Assistance</li>
+        </ul>
       </article>
     </div>
   </div>
@@ -173,19 +317,23 @@
     <div class="faq">
       <div class="faq-item">
         <h3><button type="button" class="faq-q" aria-expanded="false" aria-controls="faq-r0" id="faq-q0">Faut-il installer un logiciel ?<svg class="ico faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></h3>
-        <div class="faq-r" id="faq-r0" role="region" aria-labelledby="faq-q0"><div><p class="">Non. EcoMaZ s'ouvre dans le navigateur d'un ordinateur ou d'un téléphone, et peut s'installer comme une application sur l'écran d'accueil.</p></div></div>
+        <div class="faq-r" id="faq-r0" role="region" aria-labelledby="faq-q0"><div><p>Non. EcoMaZ s’ouvre dans le navigateur d’un ordinateur ou d’un téléphone, et s’installe en un toucher comme une application sur l’écran d’accueil (« Télécharger l’application »).</p></div></div>
       </div>
       <div class="faq-item">
         <h3><button type="button" class="faq-q" aria-expanded="false" aria-controls="faq-r1" id="faq-q1">Que se passe-t-il quand internet coupe ?<svg class="ico faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></h3>
-        <div class="faq-r" id="faq-r1" role="region" aria-labelledby="faq-q1"><div><p class="">L'application s'ouvre quand même et garde vos saisies sur l'appareil ; elles sont envoyées automatiquement dès que la connexion revient.</p></div></div>
+        <div class="faq-r" id="faq-r1" role="region" aria-labelledby="faq-q1"><div><p>L’application s’ouvre quand même et garde vos saisies sur l’appareil ; elles sont envoyées automatiquement dès que la connexion revient.</p></div></div>
       </div>
       <div class="faq-item">
         <h3><button type="button" class="faq-q" aria-expanded="false" aria-controls="faq-r2" id="faq-q2">Qui voit les données de mon école ?<svg class="ico faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></h3>
-        <div class="faq-r" id="faq-r2" role="region" aria-labelledby="faq-q2"><div><p class="">Seules les personnes de votre école, chacune selon son rôle (direction, secrétariat, enseignant, parent, portier). Une autre école ne peut techniquement pas les voir.</p></div></div>
+        <div class="faq-r" id="faq-r2" role="region" aria-labelledby="faq-q2"><div><p>Seules les personnes de votre école, chacune selon son rôle (direction, secrétariat, enseignant, parent, portier). Une autre école ne peut techniquement pas les voir.</p></div></div>
       </div>
       <div class="faq-item">
         <h3><button type="button" class="faq-q" aria-expanded="false" aria-controls="faq-r3" id="faq-q3">Comment les parents se connectent-ils ?<svg class="ico faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></h3>
-        <div class="faq-r" id="faq-r3" role="region" aria-labelledby="faq-q3"><div><p class="">L'école leur envoie leur lien et leurs identifiants, ou ils se connectent avec Google ; la direction valide alors chaque demande et la relie à l'enfant.</p></div></div>
+        <div class="faq-r" id="faq-r3" role="region" aria-labelledby="faq-q3"><div><p>L’école envoie à chaque famille son lien personnel par WhatsApp (ou un coupon papier avec QR code). Papa et Maman se connectent avec leur compte Google et arrivent directement dans leur espace, déjà reliés à leurs enfants.</p></div></div>
+      </div>
+      <div class="faq-item">
+        <h3><button type="button" class="faq-q" aria-expanded="false" aria-controls="faq-r4" id="faq-q4">Que comprend l’entretien technique ?<svg class="ico faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></h3>
+        <div class="faq-r" id="faq-r4" role="region" aria-labelledby="faq-q4"><div><p>L’hébergement de l’application et de vos données, les sauvegardes, toutes les mises à jour et nouveautés, et l’assistance.</p></div></div>
       </div>
     </div>
   </div>
@@ -193,10 +341,22 @@
 
 <section class="section" id="contact" aria-labelledby="titre-contact">
   <div class="conteneur">
-    <div class="appel-final em-reveal">
-      <h2 id="titre-contact">Voyez EcoMaZ fonctionner dans votre école.</h2>
-      <p>Une démonstration sur vos propres classes, sans engagement.</p>
-      <a class="btn-vert btn-grand em-press" data-cfg-href="whatsapp" href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>Écrire sur WhatsApp</a>
+    <div class="appel-final revele">
+      <div class="appel-texte">
+        <h2 id="titre-contact">Voyez EcoMaZ fonctionner dans votre école.</h2>
+        <p>Une démonstration sur vos propres classes, sans engagement.</p>
+        <div class="hero-boutons">
+          <a class="btn btn-menthe btn-grand" data-cfg-href="whatsapp" href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>Écrire sur WhatsApp</a>
+          <a class="btn btn-contour btn-grand" data-cfg-href="telephone" href="#">Appeler</a>
+        </div>
+      </div>
+      <svg class="illu-tableau" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+  <rect x="10" y="10" width="300" height="170" rx="14" fill="#123A2C"/><rect x="10" y="10" width="300" height="170" rx="14" fill="none" stroke="#8B5A3C" stroke-width="10"/>
+  <g fill="none" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 64 l12 12 l24 -28"/><path d="M96 62 h120"/><path d="M44 108 l12 12 l24 -28"/><path d="M96 106 h96"/><path d="M44 152 l12 12 l24 -28"/><path d="M96 150 h140"/>
+  </g>
+  <rect x="210" y="176" width="60" height="8" rx="3" fill="#C6CEEA"/>
+</svg>
     </div>
   </div>
 </section>
@@ -204,17 +364,17 @@
 
 <footer class="pied">
   <div class="conteneur pied-grille">
-    <div><p class="pied-nom">EcoMaZ</p><p>Gestion scolaire conçue à <span data-cfg="ville">Abidjan, Côte d’Ivoire</span>.</p></div>
+    <div><p class="pied-nom"><span class="logo-e" aria-hidden="true">E</span>EcoMaZ</p><p>Gestion scolaire conçue à <span data-cfg="ville">Abidjan, Côte d’Ivoire</span>.</p></div>
     <ul class="pied-contacts">
       <li>Téléphone : <a data-cfg-href="telephone" data-cfg="telephoneAffiche" href="#">+225 05 44 15 61 26</a></li>
       <li>WhatsApp : <a data-cfg-href="whatsapp" data-cfg="whatsappAffiche" href="#">+225 07 49 66 06 43</a></li>
       <li>E-mail : <a data-cfg-href="email" data-cfg="email" href="#">zohjunior@gmail.com</a></li>
     </ul>
   </div>
+  <div class="conteneur pied-legal"><a href="../confidentialite.html">Confidentialité</a> · <a href="../conditions.html">Conditions d’utilisation</a></div>
 </footer>
 
 <script src="site-config.js"></script>
-<script src="../motion.min.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
