@@ -25,8 +25,14 @@ def ico(nom):
     return ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
             f'stroke-linejoin="round" aria-hidden="true" style="width:5mm;height:5mm;flex-shrink:0">{inner}</svg>')
 
+# Illustrations et captures de la page de présentation (même design que la plaquette)
+sys.path.insert(0, os.path.join(RACINE, 'tools'))
+from generer_landing import SCENE_HERO, ILLU_BOUCLIER, ILLU_TABLEAU
+VALEURS.update({'scene_hero': SCENE_HERO, 'illu_bouclier': ILLU_BOUCLIER, 'illu_tableau': ILLU_TABLEAU})
+
 def produire(source, pdf):
     html = open(os.path.join(DOCS, source), encoding='utf-8').read()
+    html = re.sub(r'\{\{img:([a-z0-9-]+)\}\}', lambda m: 'file:///' + os.path.join(RACINE, 'landing', 'images', m.group(1) + '.webp').replace(chr(92), '/'), html)
     html = re.sub(r'\{\{ico:([a-z0-9-]+)\}\}', lambda m: ico(m.group(1)), html)
     html = re.sub(r'\{\{(\w+)\}\}', lambda m: VALEURS[m.group(1)], html)
     dossier = tempfile.mkdtemp()
