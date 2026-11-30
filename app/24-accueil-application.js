@@ -35,19 +35,21 @@ const CATALOGUE_SERVICES = {
   'permissions': ['Demandes de permission', 'Personnel, parents, élèves', 'hand', 'ocean'],
   'console-parent': ['Console des parents', 'Voir ce que voient les parents', 'users', 'indigo'],
   'console-portier': ['Interface Portier', 'Le portail, comme le portier', 'door-open', 'nuit'],
+  'mes-taches': ['Mes tâches', 'Mes tâches obligatoires, par période', 'book-open-check', 'menthe'],
+  'taches-personnel': ['Tâches du personnel', 'Fait / pas fait, bilan du soir', 'book-open-check', 'indigo'],
   'messagerie': ['Messagerie', 'Messages des familles', 'mail', 'indigo'],
   'cantine': ['Menu de la cantine', 'Repas de la semaine', 'calendar', 'menthe'],
   'tableau-affichage': ['Tableau d’affichage', 'Tableau d’honneur et actualités', 'trophy', 'nuit'],
   'parametres': ['Paramètres', 'École, horaires, sécurité', 'settings', 'indigo'],
 };
 // Écrans ajoutés récemment : badge « Nouveau »
-const SERVICES_NOUVEAUX = new Set(['creer-evaluation', 'boite-evaluations', 'compta-cantine', 'rapports', 'registre-notes', 'appels-groupes', 'permissions', 'console-parent', 'console-portier']);
+const SERVICES_NOUVEAUX = new Set(['creer-evaluation', 'boite-evaluations', 'compta-cantine', 'rapports', 'registre-notes', 'appels-groupes', 'permissions', 'console-parent', 'console-portier', 'mes-taches', 'taches-personnel']);
 // Les 4 tuiles de l'accueil, par rôle (les plus utilisées)
 const TUILES_ROLE = {
-  enseignant: ['presences-eleves', 'devoirs', 'camps-de-base', 'creer-evaluation'],
-  secretariat: ['eleves', 'comptabilite', 'presences-eleves', 'boite-evaluations'],
-  direction: ['eleves', 'comptabilite', 'enseignants', 'rapport-activite'],
-  fondation: ['eleves', 'comptabilite', 'enseignants', 'rapport-activite'],
+  enseignant: ['mes-taches', 'presences-eleves', 'devoirs', 'camps-de-base'],
+  secretariat: ['mes-taches', 'eleves', 'comptabilite', 'presences-eleves'],
+  direction: ['eleves', 'comptabilite', 'taches-personnel', 'rapport-activite'],
+  fondation: ['eleves', 'comptabilite', 'taches-personnel', 'rapport-activite'],
 };
 // Services visibles pour le rôle : ceux du menu (même contrôle d'accès), + la cantine de la comptabilité
 function servicesDuRole(){

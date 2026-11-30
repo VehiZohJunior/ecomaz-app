@@ -172,6 +172,55 @@
   // Présence fictive : environ la moitié du personnel « connecté », le reste vu récemment
   function enLigneDemo(id){ let h = 0; for(const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 2 === 0; }
   function vuDemo(id){ let h = 7; for(const c of String(id)) h = (h * 17 + c.charCodeAt(0)) >>> 0; return new Date(Date.now() - (enLigneDemo(id) ? 20 : 600 + (h % 3000)) * 60000 / 60).toISOString(); }
+  // ---- Tâches du personnel (démonstration) : même logique que le serveur, simplifiée
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function debutPeriodeDemo(p){ const d = new Date(); if(p === 'semaine'){ d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); }
+    if(p === 'mois') return aujourdhui().slice(0, 8) + '01';
+    if(p === 'trimestre'){ const m = d.getMonth() + 1; return d.getFullYear() + (m >= 9 ? '-09-01' : m <= 3 ? '-01-01' : '-04-01'); } return aujourdhui(); }
+  function finPeriodeDemo(p){ const d = new Date(); if(p === 'semaine'){ d.setDate(d.getDate() + (7 - ((d.getDay() + 6) % 7) - 1)); return iso(d); }
+    if(p === 'mois') return iso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+    if(p === 'trimestre'){ const m = d.getMonth() + 1; return d.getFullYear() + (m >= 9 ? '-12-31' : m <= 3 ? '-03-31' : '-07-31'); } return aujourdhui(); }
+  function tachesDemo(p){
+    const auj = aujourdhui(), r = [], cl = c => ((T.classes || []).find(x => x.id === c) || {}).nom || c;
+    const reg = (T.reglages_taches || [])[0] || {}, off = new Set(reg.auto_desactivees || []);
+    const j = { periode: 'jour', type: 'auto', excuse: false, echeance: true, fin: auj };
+    if(p.role === 'enseignant'){
+      const t = (T.enseignants || []).find(x => x.id === p.enseignant_id) || {}, classes = t.classes_assignees || [];
+      const pe = (T.presences_enseignants || []).find(x => x.enseignant_id === t.id && x.date === auj && x.statut !== 'Absent');
+      if(!off.has('ens_pointage')) r.push({ ...j, code: 'ens_pointage', libelle: 'Pointer mon arrivée à l’école', faite: !!pe, preuve: pe ? 'Arrivée enregistrée' + (pe.heure_arrivee ? ' à ' + pe.heure_arrivee.slice(0, 5).replace(':', 'h') : '') : 'Aucun pointage d’arrivée enregistré ce jour' });
+      const faits = classes.filter(c => (T.presences_eleves || []).some(x => x.classe_id === c && x.date === auj)), manq = classes.filter(c => !faits.includes(c));
+      if(!off.has('ens_appel') && classes.length) r.push({ ...j, code: 'ens_appel', libelle: 'Faire l’appel dans chacune de mes classes', faite: !manq.length,
+        preuve: [faits.length ? 'Appel enregistré : ' + faits.map(cl).join(', ') : '', manq.length ? 'Appel non fait : ' + manq.map(cl).join(', ') : ''].filter(Boolean).join(' · ') });
+      const dv = (T.devoirs || []).filter(x => classes.includes(x.classe_id) && String(x.created_at || '').slice(0, 10) === auj).length;
+      if(!off.has('ens_cahier') && classes.length) r.push({ ...j, code: 'ens_cahier', libelle: 'Remplir le cahier de textes', faite: dv > 0, preuve: dv ? dv + ' travail(s) noté(s) dans le cahier de textes ce jour' : 'Rien noté dans le cahier de textes ce jour' });
+      if(!off.has('ens_notes') && classes.length) r.push({ code: 'ens_notes', periode: 'mois', type: 'auto', excuse: false, echeance: false, fin: finPeriodeDemo('mois'), libelle: 'Saisir des notes dans chacune de mes classes', faite: true, preuve: 'Notes saisies ce mois-ci dans toutes vos classes' });
+    }
+    if(p.role === 'secretariat' || p.role === 'portier'){
+      const code = p.role === 'portier' ? 'por_connexion' : 'sec_connexion';
+      if(!off.has(code)) r.push({ ...j, code, libelle: p.role === 'portier' ? 'Ouvrir l’interface Portier (être en service)' : 'Ouvrir l’application EcoMaZ', faite: enLigneDemo(p.id) || p.id === (profilCourant() || {}).id, preuve: 'Application ouverte ce jour' });
+    }
+    if(p.role === 'secretariat' && !off.has('sec_demandes')) r.push({ ...j, code: 'sec_demandes', libelle: 'Traiter les demandes d’accès en attente (parents, portier)', faite: true, preuve: 'Aucune demande d’accès en attente depuis la veille' });
+    (T.taches_personnel || []).filter(t => t.actif !== false && t.role_cible === p.role).forEach(t => {
+      const c = (T.taches_cochees || []).find(x => x.tache_id === t.id && x.user_id === p.id && x.periode_debut === debutPeriodeDemo(t.periode));
+      r.push({ code: 'perso', tache_id: t.id, periode: t.periode, type: 'coche', libelle: t.libelle, consigne: t.consigne || '', faite: !!c, excuse: false,
+        echeance: t.periode === 'jour', fin: finPeriodeDemo(t.periode), preuve: c ? 'Cochée « Fait » le ' + c.coche_le.slice(8, 10) + '/' + c.coche_le.slice(5, 7) + ' à ' + c.coche_le.slice(11, 16).replace(':', 'h') + (c.commentaire ? ' — ' + c.commentaire : '') : 'Pas cochée « Fait »' });
+    });
+    return r;
+  }
+  // Suivi activé dans la démonstration, avec deux tâches ajoutées et quelques bilans des jours passés
+  if(!T.reglages_taches){
+    T.reglages_taches = [{ ecole_id: ECOLE, actif: true, heure_bilan: '18:30:00', actif_depuis: aujourdhui(), auto_desactivees: [] }];
+    T.taches_personnel = [
+      { id: 'demo-tache-1', ecole_id: ECOLE, libelle: 'Afficher le menu de la cantine de la semaine', consigne: 'Dans « Menu de la cantine », avant lundi 8h.', role_cible: 'secretariat', periode: 'semaine', actif: true, created_at: new Date().toISOString() },
+      { id: 'demo-tache-2', ecole_id: ECOLE, libelle: 'Fermer le portail à 7h45 et noter les retards', consigne: '', role_cible: 'portier', periode: 'jour', actif: true, created_at: new Date().toISOString() },
+    ];
+    T.bilans_taches = [];
+    const perso = (T.profiles || []).filter(p => ['enseignant', 'secretariat', 'portier'].includes(p.role));
+    for(let k = 1, n = 0; n < 4 && k < 10; k++){ const d = new Date(); d.setDate(d.getDate() - k); if(d.getDay() === 0 || d.getDay() === 6) continue; n++;
+      perso.forEach((p, i) => { const rate = (i + n) % 3 === 0; T.bilans_taches.push({ id: uuid(), ecole_id: ECOLE, user_id: p.id, nom: p.nom_appel || p.nom_complet || '', role: p.role, date: iso(d), total: 3, faites: rate ? 2 : 3,
+        manquees: rate ? [{ libelle: p.role === 'enseignant' ? 'Remplir le cahier de textes' : 'Ouvrir l’application EcoMaZ', periode: 'jour', preuve: p.role === 'enseignant' ? 'Rien noté dans le cahier de textes ce jour' : 'Application pas ouverte ce jour' }] : [] }); }); }
+    enregistrer();
+  }
   const RPC = {
     signaler_presence: () => null, quitter_presence: () => null,
     // Pages publiques de la démo
@@ -231,6 +280,16 @@
     ecole_a_des_versements: () => true, usage_remplissage_mois: () => 0,
     compter_applaudissements: () => 0, apercu_invitation_parent: () => null,
     creer_invitation_parent: () => 'DEMO-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+    // Tâches obligatoires du personnel (schema.sql section 137), calculées sur la base fictive
+    mes_taches: () => { const moi = profilCourant(); const reg = (T.reglages_taches || [])[0] || {};
+      return { actif: !!reg.actif, heure_bilan: String(reg.heure_bilan || '18:30').slice(0, 5).replace(':', 'h'), jour_classe: new Date().getDay() >= 1 && new Date().getDay() <= 5, date: aujourdhui(), taches: moi && reg.actif ? tachesDemo(moi) : [] }; },
+    etat_taches_equipe: () => (T.profiles || []).filter(p => ['enseignant', 'secretariat', 'portier'].includes(p.role))
+      .map(p => ({ user_id: p.id, nom: p.nom_appel || p.nom_complet || '', role: p.role, taches: tachesDemo(p) })),
+    cocher_tache: (a) => { const moi = profilCourant(); const t = (T.taches_personnel || []).find(x => x.id === (a && a.p_tache)); if(!moi || !t) return null;
+      T.taches_cochees = (T.taches_cochees || []).filter(x => !(x.tache_id === t.id && x.user_id === moi.id && x.periode_debut === debutPeriodeDemo(t.periode)));
+      T.taches_cochees.push({ id: uuid(), tache_id: t.id, user_id: moi.id, periode_debut: debutPeriodeDemo(t.periode), coche_le: new Date().toISOString(), commentaire: String(a.p_commentaire || '').slice(0, 300) }); enregistrer(); return null; },
+    decocher_tache: (a) => { const moi = profilCourant(); const t = (T.taches_personnel || []).find(x => x.id === (a && a.p_tache)); if(!moi || !t) return null;
+      T.taches_cochees = (T.taches_cochees || []).filter(x => !(x.tache_id === t.id && x.user_id === moi.id && x.periode_debut === debutPeriodeDemo(t.periode))); enregistrer(); return null; },
   };
   // Remplissage intelligent de la démo : pas de serveur, des valeurs fictives plausibles pour chaque champ
   const PRENOMS = ['Awa', 'Koffi', 'Aya', 'Junior', 'Fatou', 'Ange', 'Prisca', 'Moussa'], NOMS = ['KOUASSI', 'KONÉ', 'YAO', 'BAMBA', 'TRAORÉ', 'AKA'];

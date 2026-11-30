@@ -73,6 +73,7 @@ function renderPortierDashboard(){
   const cycles = [...new Set(DB.classes.map(c=>c.cycle))];
   return `<div class="view active">
     ${renderAccueilPortierApp()}
+    ${window.__apercuDirection ? '' : renderTachesPortier()}
     <div class="portier-bonjour"><h2>${escapeHtml(salutation())}</h2>${renderQuestionAppel()}</div>
     <div class="panel">
       <div class="panel-head">
@@ -152,6 +153,13 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-4', nouveautes: {
+    commun: [],
+    parent: [],
+    portier: [ '📋 « Mes tâches » sur votre accueil : ce que vous devez faire chaque jour dans l’application. Chaque soir, vous recevez la liste des tâches non faites.' ],
+    personnel: [ '📋 « Mes tâches obligatoires » : vos tâches dans l’application, rangées par période (journalières, hebdomadaires, mensuelles, trimestrielles). L’application vérifie elle-même l’appel, le cahier de textes, le pointage, les notes… Chaque soir, vous recevez la liste des tâches non faites, avec les preuves.',
+      '🎩 Direction : menu « Tâches du personnel » — l’équipe aujourd’hui, le relevé du mois avec les preuves (à imprimer), vos propres tâches à ajouter, l’heure du bilan du soir. Le suivi démarre quand vous l’activez.' ],
+  } },
   { version: '2026.12.01-3', nouveautes: {
     commun: [],
     parent: [], portier: [],

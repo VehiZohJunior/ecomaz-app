@@ -5733,3 +5733,320 @@ grant execute on function parents_connectes() to authenticated;
 drop policy if exists "creation notifications_portier" on notifications_portier;
 create policy "creation notifications_portier" on notifications_portier for insert
   with check (est_portier() or coalesce(mon_role() = 'direction', false));
+
+-- =====================================================================
+-- 137. TÂCHES OBLIGATOIRES DU PERSONNEL ET BILAN DU SOIR (2026-12-01)
+-- Demande du fondateur : le personnel inscrit (secrétariat, enseignants,
+-- portier) doit utiliser l'application. Chaque soir, chacun reçoit la liste
+-- des tâches non faites, avec les preuves tirées de l'application.
+-- AUCUNE retenue d'argent : le Code du travail ivoirien (loi 2015-532,
+-- art. 17.1) interdit les sanctions pécuniaires (choix du fondateur). La
+-- direction voit un relevé et décide elle-même des suites légales.
+-- - Tâches automatiques : vérifiées dans les données (pointage, appel,
+--   cahier de textes, notes, ouverture de l'application, demandes en attente).
+-- - Tâches ajoutées par la direction : la personne coche « Fait » ; la date
+--   et l'heure du cochage sont la preuve. On ne coche que la période en cours.
+-- - Périodes : jour, semaine, mois, trimestre (T1 sept.–déc., T2 janv.–mars,
+--   T3 avr.–juil.). Une tâche de semaine / mois / trimestre est contrôlée le
+--   dernier jour de classe de la période.
+-- - Le bilan part à l'heure choisie (18h30 par défaut), les jours de classe
+--   seulement, par la fonction Edge annoncer-horaires (job pg_cron existant).
+-- - Désactivé par défaut : la direction l'active après avoir prévenu l'équipe.
+-- =====================================================================
+create table if not exists reglages_taches (
+  ecole_id uuid primary key references ecoles(id) on delete cascade default mon_ecole_id(),
+  actif boolean not null default false,
+  heure_bilan time not null default '18:30',
+  actif_depuis date,
+  auto_desactivees text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+alter table reglages_taches enable row level security;
+drop policy if exists "lecture reglages_taches" on reglages_taches;
+create policy "lecture reglages_taches" on reglages_taches for select using (ecole_id = mon_ecole_id() and est_admin());
+drop policy if exists "gestion reglages_taches" on reglages_taches;
+create policy "gestion reglages_taches" on reglages_taches for all
+  using (ecole_id = mon_ecole_id() and est_admin()) with check (ecole_id = mon_ecole_id() and est_admin());
+drop policy if exists "double verification" on reglages_taches;
+create policy "double verification" on reglages_taches as restrictive for all to authenticated
+  using (double_verification_ok()) with check (double_verification_ok());
+
+create table if not exists taches_personnel (
+  id uuid primary key default gen_random_uuid(),
+  ecole_id uuid not null references ecoles(id) on delete cascade default mon_ecole_id(),
+  libelle text not null check (char_length(btrim(libelle)) between 3 and 160),
+  consigne text not null default '' check (char_length(consigne) <= 500),
+  role_cible text not null check (role_cible in ('enseignant','secretariat','portier')),
+  periode text not null check (periode in ('jour','semaine','mois','trimestre')),
+  actif boolean not null default true,
+  cree_par uuid references auth.users(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists taches_personnel_idx on taches_personnel(ecole_id, role_cible);
+alter table taches_personnel enable row level security;
+drop policy if exists "gestion taches_personnel" on taches_personnel;
+create policy "gestion taches_personnel" on taches_personnel for all
+  using (ecole_id = mon_ecole_id() and est_admin()) with check (ecole_id = mon_ecole_id() and est_admin());
+drop policy if exists "double verification" on taches_personnel;
+create policy "double verification" on taches_personnel as restrictive for all to authenticated
+  using (double_verification_ok()) with check (double_verification_ok());
+
+create table if not exists taches_cochees (
+  id uuid primary key default gen_random_uuid(),
+  ecole_id uuid not null references ecoles(id) on delete cascade,
+  tache_id uuid not null references taches_personnel(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  periode_debut date not null,
+  coche_le timestamptz not null default now(),
+  commentaire text not null default '' check (char_length(commentaire) <= 300),
+  unique (tache_id, user_id, periode_debut)
+);
+alter table taches_cochees enable row level security;
+drop policy if exists "lecture taches_cochees" on taches_cochees;
+create policy "lecture taches_cochees" on taches_cochees for select
+  using (user_id = auth.uid() or (ecole_id = mon_ecole_id() and est_admin()));
+-- Aucune policy d'écriture : cocher / décocher passe par cocher_tache() / decocher_tache().
+
+create table if not exists bilans_taches (
+  id uuid primary key default gen_random_uuid(),
+  ecole_id uuid not null references ecoles(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  nom text not null default '',
+  role text not null default '',
+  date date not null,
+  total int not null default 0,
+  faites int not null default 0,
+  manquees jsonb not null default '[]',
+  created_at timestamptz not null default now(),
+  unique (user_id, date)
+);
+create index if not exists bilans_taches_idx on bilans_taches(ecole_id, date);
+alter table bilans_taches enable row level security;
+drop policy if exists "lecture bilans_taches" on bilans_taches;
+create policy "lecture bilans_taches" on bilans_taches for select
+  using (user_id = auth.uid() or (ecole_id = mon_ecole_id() and est_admin()));
+-- Aucune policy d'écriture : seul generer_bilans_taches() (service_role) écrit.
+
+-- ---------- Calendrier : jour de classe, début / fin de période, échéance ----------
+create or replace function tache_jour_classe(p_ecole uuid, p_date date) returns boolean
+language sql stable security definer set search_path = public as $$
+  select extract(isodow from p_date)::int = any(coalesce((select h.jours_cours from horaires_annonces h where h.ecole_id = p_ecole), '{1,2,3,4,5}'))
+    and not exists (select 1 from horaires_annonces h where h.ecole_id = p_ecole and h.suspendu_jusquau >= p_date)
+    and not exists (select 1 from evenements_agenda a where a.ecole_id = p_ecole and a.type = 'vacances'
+                    and (a.classe_ids is null or cardinality(a.classe_ids) = 0) and p_date between a.date_debut and a.date_fin)
+$$;
+create or replace function tache_periode_debut(p_periode text, d date) returns date
+language sql immutable as $$
+  select case p_periode
+    when 'semaine' then date_trunc('week', d)::date
+    when 'mois' then date_trunc('month', d)::date
+    when 'trimestre' then case when extract(month from d) >= 9 then make_date(extract(year from d)::int, 9, 1)
+                               when extract(month from d) <= 3 then make_date(extract(year from d)::int, 1, 1)
+                               else make_date(extract(year from d)::int, 4, 1) end
+    else d end
+$$;
+create or replace function tache_periode_fin(p_periode text, d date) returns date
+language sql immutable as $$
+  select case p_periode
+    when 'semaine' then date_trunc('week', d)::date + 6
+    when 'mois' then (date_trunc('month', d) + interval '1 month - 1 day')::date
+    when 'trimestre' then case when extract(month from d) >= 9 then make_date(extract(year from d)::int, 12, 31)
+                               when extract(month from d) <= 3 then make_date(extract(year from d)::int, 3, 31)
+                               else make_date(extract(year from d)::int, 7, 31) end
+    else d end
+$$;
+-- Vrai si p_date est le jour où l'on contrôle une tâche de cette période :
+-- un jour de classe, et le dernier jour de classe de la période.
+create or replace function tache_echeance(p_ecole uuid, p_periode text, d date) returns boolean
+language sql stable security definer set search_path = public as $$
+  select tache_jour_classe(p_ecole, d) and (p_periode = 'jour' or (d <= tache_periode_fin(p_periode, d) and not exists (
+    select 1 from generate_series(d + 1, tache_periode_fin(p_periode, d), interval '1 day') g where tache_jour_classe(p_ecole, g::date))))
+$$;
+revoke all on function tache_jour_classe(uuid, date) from public, anon;
+revoke all on function tache_echeance(uuid, text, date) from public, anon;
+
+-- ---------- Évaluation des tâches d'une personne, pour un jour ----------
+-- Renvoie un tableau d'objets : code, tache_id, periode, type (auto | coche),
+-- libelle, consigne, faite, excuse, echeance, fin, preuve.
+create or replace function taches_evaluer(p_user uuid, p_date date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  p profiles%rowtype; t enseignants%rowtype; v_ecole uuid; desact text[]; r jsonb := '[]'::jsonb;
+  jour int := extract(isodow from p_date)::int; jc boolean; absent boolean := false;
+  cl text[]; faits text[]; manque text[]; n int; x record; c record; v_vu timestamptz; dem text[];
+begin
+  select * into p from profiles where id = p_user;
+  if not found or p.ecole_id is null or coalesce(p.role::text, '') not in ('enseignant','secretariat','portier') then return r; end if;
+  v_ecole := p.ecole_id;
+  desact := coalesce((select auto_desactivees from reglages_taches where ecole_id = v_ecole), '{}');
+  jc := tache_jour_classe(v_ecole, p_date);
+  select vu_le into v_vu from presence_personnel where user_id = p_user;
+
+  if p.role::text = 'enseignant' and p.enseignant_id is not null then
+    select * into t from enseignants where id = p.enseignant_id;
+    absent := exists (select 1 from presences_enseignants where ecole_id = v_ecole and enseignant_id = t.id and date = p_date and statut = 'Absent');
+    -- Classes du jour : celles de ses créneaux du jour (s'il en a déclaré), sinon toutes ses classes ; avec des élèves actifs
+    cl := array(select k from unnest(coalesce(t.classes_assignees, '{}')) k
+      where exists (select 1 from eleves e where e.classe_id = k and e.statut = 'Actif')
+        and (jsonb_typeof(t.creneaux) is distinct from 'array' or jsonb_array_length(t.creneaux) = 0
+             or exists (select 1 from jsonb_array_elements(t.creneaux) cr where cr->>'classe' = k and (cr->>'jour')::int = jour)));
+
+    if not ('ens_pointage' = any(desact)) then
+      select heure_arrivee, statut into x from presences_enseignants
+        where ecole_id = v_ecole and enseignant_id = t.id and date = p_date and statut in ('Présent','Retard') order by heure_arrivee nulls last limit 1;
+      r := r || jsonb_build_object('code','ens_pointage','periode','jour','type','auto','libelle','Pointer mon arrivée à l’école',
+        'faite', found, 'excuse', absent, 'echeance', jc, 'fin', p_date,
+        'preuve', case when found then 'Arrivée enregistrée' || coalesce(' à ' || to_char(x.heure_arrivee, 'HH24"h"MI'), '') || case when x.statut = 'Retard' then ' (en retard)' else '' end
+                       when absent then 'Absence enregistrée ce jour' else 'Aucun pointage d’arrivée enregistré ce jour' end);
+    end if;
+
+    if not ('ens_appel' = any(desact)) and cardinality(cl) > 0 then
+      faits := array(select k.nom from classes k where k.id = any(cl)
+        and exists (select 1 from presences_eleves pe where pe.ecole_id = v_ecole and pe.date = p_date and pe.classe_id = k.id) order by k.nom);
+      manque := array(select k.nom from classes k where k.id = any(cl)
+        and not exists (select 1 from presences_eleves pe where pe.ecole_id = v_ecole and pe.date = p_date and pe.classe_id = k.id) order by k.nom);
+      r := r || jsonb_build_object('code','ens_appel','periode','jour','type','auto','libelle','Faire l’appel dans chacune de mes classes',
+        'faite', cardinality(manque) = 0, 'excuse', absent, 'echeance', jc, 'fin', p_date,
+        'preuve', concat_ws(' · ', case when cardinality(faits) > 0 then 'Appel enregistré : ' || array_to_string(faits, ', ') end,
+                                   case when cardinality(manque) > 0 then 'Appel non fait : ' || array_to_string(manque, ', ') end));
+    end if;
+
+    if not ('ens_cahier' = any(desact)) and cardinality(coalesce(t.classes_assignees, '{}')) > 0 then
+      select count(*) into n from devoirs where ecole_id = v_ecole and auteur_id = p_user and created_at::date = p_date;
+      r := r || jsonb_build_object('code','ens_cahier','periode','jour','type','auto','libelle','Remplir le cahier de textes',
+        'faite', n > 0, 'excuse', absent, 'echeance', jc, 'fin', p_date,
+        'preuve', case when n > 0 then n || ' travail(s) noté(s) dans le cahier de textes ce jour' else 'Rien noté dans le cahier de textes ce jour' end);
+    end if;
+
+    if not ('ens_notes' = any(desact)) then
+      cl := array(select k.id from classes k where k.id = any(coalesce(t.classes_assignees, '{}')) and coalesce(k.cycle, '') not in ('Garderie','Maternelle')
+        and exists (select 1 from eleves e where e.classe_id = k.id and e.statut = 'Actif'));
+      if cardinality(cl) > 0 then
+        manque := array(select k.nom from classes k where k.id = any(cl) and not exists (
+          select 1 from notes nt join eleves e on e.id = nt.eleve_id where nt.ecole_id = v_ecole and e.classe_id = k.id and nt.saisi_par = p_user
+            and nt.saisi_le::date between tache_periode_debut('mois', p_date) and p_date) order by k.nom);
+        r := r || jsonb_build_object('code','ens_notes','periode','mois','type','auto','libelle','Saisir des notes dans chacune de mes classes',
+          'faite', cardinality(manque) = 0, 'excuse', false, 'echeance', tache_echeance(v_ecole, 'mois', p_date), 'fin', tache_periode_fin('mois', p_date),
+          'preuve', case when cardinality(manque) = 0 then 'Notes saisies ce mois-ci dans toutes vos classes' else 'Aucune note saisie ce mois-ci en : ' || array_to_string(manque, ', ') end);
+      end if;
+    end if;
+  end if;
+
+  if p.role::text in ('secretariat','portier') and not ((case when p.role::text = 'portier' then 'por_connexion' else 'sec_connexion' end) = any(desact)) then
+    r := r || jsonb_build_object('code', case when p.role::text = 'portier' then 'por_connexion' else 'sec_connexion' end, 'periode','jour','type','auto',
+      'libelle', case when p.role::text = 'portier' then 'Ouvrir l’interface Portier (être en service)' else 'Ouvrir l’application EcoMaZ' end,
+      'faite', v_vu is not null and v_vu::date = p_date, 'excuse', false, 'echeance', jc, 'fin', p_date,
+      'preuve', case when v_vu is not null and v_vu::date = p_date then 'Application ouverte ce jour (dernière activité à ' || to_char(v_vu, 'HH24"h"MI') || ')'
+                     else 'Application pas ouverte ce jour' end);
+  end if;
+
+  if p.role::text = 'secretariat' and not ('sec_demandes' = any(desact)) then
+    dem := array(select coalesce(nullif(d.nom, ''), 'sans nom') from demandes_acces d
+      where d.ecole_id = v_ecole and d.statut = 'en_attente' and d.created_at < p_date::timestamptz order by d.created_at limit 6);
+    r := r || jsonb_build_object('code','sec_demandes','periode','jour','type','auto','libelle','Traiter les demandes d’accès en attente (parents, portier)',
+      'faite', cardinality(dem) = 0, 'excuse', false, 'echeance', jc, 'fin', p_date,
+      'preuve', case when cardinality(dem) = 0 then 'Aucune demande d’accès en attente depuis la veille'
+                     else cardinality(dem) || ' demande(s) en attente depuis plus d’un jour : ' || array_to_string(dem, ', ') end);
+  end if;
+
+  -- Tâches ajoutées par la direction (cochées « Fait »)
+  for x in select * from taches_personnel where ecole_id = v_ecole and actif and role_cible = p.role::text
+           order by array_position(array['jour','semaine','mois','trimestre'], periode), created_at loop
+    select coche_le, commentaire into c from taches_cochees
+      where tache_id = x.id and user_id = p_user and periode_debut = tache_periode_debut(x.periode, p_date);
+    r := r || jsonb_build_object('code','perso','tache_id', x.id,'periode', x.periode,'type','coche','libelle', x.libelle,'consigne', x.consigne,
+      'faite', found, 'excuse', x.periode = 'jour' and absent, 'echeance', tache_echeance(v_ecole, x.periode, p_date), 'fin', tache_periode_fin(x.periode, p_date),
+      'preuve', case when found then 'Cochée « Fait » le ' || to_char(c.coche_le, 'DD/MM à HH24"h"MI') || case when c.commentaire <> '' then ' — ' || c.commentaire else '' end
+                     else 'Pas cochée « Fait »' end);
+  end loop;
+  return r;
+end $$;
+revoke all on function taches_evaluer(uuid, date) from public, anon, authenticated;
+
+-- ---------- Pour la personne connectée ----------
+create or replace function mes_taches() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_ecole uuid := mon_ecole_id(); reg reglages_taches%rowtype;
+begin
+  if auth.uid() is null or not double_verification_ok() then raise exception 'Accès refusé'; end if;
+  select * into reg from reglages_taches where ecole_id = v_ecole;
+  return jsonb_build_object('actif', coalesce(reg.actif, false), 'heure_bilan', to_char(coalesce(reg.heure_bilan, '18:30'::time), 'HH24"h"MI'),
+    'jour_classe', tache_jour_classe(v_ecole, current_date), 'date', current_date,
+    'taches', case when coalesce(reg.actif, false) then taches_evaluer(auth.uid(), current_date) else '[]'::jsonb end);
+end $$;
+revoke all on function mes_taches() from public, anon;
+grant execute on function mes_taches() to authenticated;
+
+create or replace function cocher_tache(p_tache uuid, p_commentaire text default '') returns void
+language plpgsql security definer set search_path = public as $$
+declare x taches_personnel%rowtype;
+begin
+  if auth.uid() is null or not double_verification_ok() then raise exception 'Accès refusé'; end if;
+  select * into x from taches_personnel where id = p_tache;
+  if not found or x.ecole_id is distinct from mon_ecole_id() or not x.actif or x.role_cible is distinct from mon_role()::text then raise exception 'Tâche introuvable'; end if;
+  insert into taches_cochees (ecole_id, tache_id, user_id, periode_debut, commentaire)
+  values (x.ecole_id, x.id, auth.uid(), tache_periode_debut(x.periode, current_date), left(btrim(coalesce(p_commentaire, '')), 300))
+  on conflict (tache_id, user_id, periode_debut) do nothing;
+end $$;
+revoke all on function cocher_tache(uuid, text) from public, anon;
+grant execute on function cocher_tache(uuid, text) to authenticated;
+
+create or replace function decocher_tache(p_tache uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare x taches_personnel%rowtype;
+begin
+  if auth.uid() is null or not double_verification_ok() then raise exception 'Accès refusé'; end if;
+  select * into x from taches_personnel where id = p_tache and ecole_id = mon_ecole_id();
+  if not found then raise exception 'Tâche introuvable'; end if;
+  -- Le bilan du soir déjà fait ne change plus : on ne décoche pas après lui
+  if exists (select 1 from bilans_taches where user_id = auth.uid() and date = current_date) then raise exception 'Le bilan de ce soir est déjà fait'; end if;
+  delete from taches_cochees where tache_id = x.id and user_id = auth.uid() and periode_debut = tache_periode_debut(x.periode, current_date);
+end $$;
+revoke all on function decocher_tache(uuid) from public, anon;
+grant execute on function decocher_tache(uuid) to authenticated;
+
+-- ---------- Pour la direction : l'état de l'équipe aujourd'hui ----------
+create or replace function etat_taches_equipe() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_ecole uuid := mon_ecole_id();
+begin
+  if not coalesce(est_admin(), false) or not double_verification_ok() then raise exception 'Accès refusé'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('user_id', pr.id, 'nom', coalesce(nullif(pr.nom_appel, ''), pr.nom_complet, ''), 'role', pr.role::text,
+      'taches', taches_evaluer(pr.id, current_date)) order by pr.role::text, coalesce(nullif(pr.nom_appel, ''), pr.nom_complet, ''))
+    from profiles pr where pr.ecole_id = v_ecole and pr.role::text in ('enseignant','secretariat','portier')
+      and (pr.role::text <> 'enseignant' or exists (select 1 from enseignants e where e.id = pr.enseignant_id and e.statut = 'Actif'))), '[]'::jsonb);
+end $$;
+revoke all on function etat_taches_equipe() from public, anon;
+grant execute on function etat_taches_equipe() to authenticated;
+
+-- ---------- Le bilan du soir (appelé par la fonction Edge, clé service_role) ----------
+-- Une ligne par personne et par jour (contrainte unique) : relancer ne refait rien.
+-- Renvoie seulement les bilans créés à cet appel, pour les notifications.
+create or replace function generer_bilans_taches(p_ecole uuid, p_date date)
+returns table (user_id uuid, nom text, role text, total int, faites int, manquees jsonb)
+language plpgsql security definer set search_path = public as $$
+declare pr record; ev jsonb; dues jsonb; v_total int; v_faites int; v_manq jsonb;
+begin
+  if not exists (select 1 from reglages_taches g where g.ecole_id = p_ecole and g.actif and (g.actif_depuis is null or g.actif_depuis <= p_date)) then return; end if;
+  if not tache_jour_classe(p_ecole, p_date) then return; end if;
+  for pr in select x.id, coalesce(nullif(x.nom_appel, ''), x.nom_complet, '') as n, x.role::text as r from profiles x
+            where x.ecole_id = p_ecole and x.role::text in ('enseignant','secretariat','portier')
+              and (x.role::text <> 'enseignant' or exists (select 1 from enseignants e where e.id = x.enseignant_id and e.statut = 'Actif')) loop
+    ev := taches_evaluer(pr.id, p_date);
+    select coalesce(jsonb_agg(e), '[]'::jsonb) into dues from jsonb_array_elements(ev) e
+      where (e->>'echeance')::boolean and not coalesce((e->>'excuse')::boolean, false);
+    v_total := jsonb_array_length(dues);
+    select count(*) filter (where (e->>'faite')::boolean),
+           coalesce(jsonb_agg(jsonb_build_object('libelle', e->>'libelle', 'periode', e->>'periode', 'preuve', e->>'preuve')) filter (where not (e->>'faite')::boolean), '[]'::jsonb)
+      into v_faites, v_manq from jsonb_array_elements(dues) e;
+    insert into bilans_taches (ecole_id, user_id, nom, role, date, total, faites, manquees)
+    values (p_ecole, pr.id, pr.n, pr.r, p_date, v_total, coalesce(v_faites, 0), v_manq)
+    on conflict on constraint bilans_taches_user_id_date_key do nothing;
+    if found then
+      user_id := pr.id; nom := pr.n; role := pr.r; total := v_total; faites := coalesce(v_faites, 0); manquees := v_manq;
+      return next;
+    end if;
+  end loop;
+end $$;
+revoke all on function generer_bilans_taches(uuid, date) from public, anon, authenticated;
+grant execute on function generer_bilans_taches(uuid, date) to service_role;

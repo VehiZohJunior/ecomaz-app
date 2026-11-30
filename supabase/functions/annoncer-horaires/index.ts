@@ -428,6 +428,45 @@ async function rappelDevoirs(admin: any, aujourdhui: string, minuteActuelle: num
   return n;
 }
 
+// Bilan des tâches du personnel (schema.sql section 137) : à l'heure choisie par la direction
+// (18h30 par défaut), jours de classe seulement. Chaque personne reçoit ses tâches non faites,
+// avec la preuve tirée de l'application ; la direction reçoit le résumé. Aucune retenue d'argent.
+// Rattrapage pendant 2 heures ; jamais deux fois (une ligne par personne et par jour en base).
+const LIB_PERIODE: Record<string, string> = { jour: '', semaine: ' (semaine)', mois: ' (mois)', trimestre: ' (trimestre)' };
+// deno-lint-ignore no-explicit-any
+async function bilanTaches(admin: any, ecoleId: string, nomEcole: string, aujourdhui: string, minuteActuelle: number): Promise<number> {
+  const { data: reg } = await admin.from('reglages_taches').select('actif, heure_bilan').eq('ecole_id', ecoleId).maybeSingle();
+  if (!reg || !reg.actif) return 0;
+  const heure = enMinutes(String(reg.heure_bilan || '18:30').slice(0, 5));
+  if (minuteActuelle < heure || minuteActuelle > heure + 120) return 0;
+  const { data: bilans, error } = await admin.rpc('generer_bilans_taches', { p_ecole: ecoleId, p_date: aujourdhui });
+  if (error) throw error;
+  const lignes = (bilans || []) as { user_id: string; nom: string; role: string; total: number; faites: number; manquees: { libelle: string; periode: string; preuve: string }[] }[];
+  let n = 0;
+  for (const b of lignes) {
+    if (!b.total) continue;
+    const url = b.role === 'enseignant' ? './enseignant.html' : b.role === 'portier' ? './portier.html' : './index.html';
+    const manq = b.manquees || [];
+    await envoyerPush(admin, [b.user_id], manq.length
+      ? { title: `⚠️ ${manq.length} tâche${manq.length > 1 ? 's' : ''} non faite${manq.length > 1 ? 's' : ''} aujourd’hui`, url, tag: 'bilan-taches', insistant: true,
+          body: manq.map((m) => `• ${m.libelle}${LIB_PERIODE[m.periode] || ''} — ${m.preuve}`).join('\n').slice(0, 480) + '\nDétails : Mes tâches.' }
+      : { title: `✅ Toutes vos tâches sont faites — ${nomEcole}`, url, tag: 'bilan-taches',
+          body: `Bravo ! ${b.total} tâche${b.total > 1 ? 's' : ''} sur ${b.total} faite${b.total > 1 ? 's' : ''} aujourd’hui. Merci pour votre travail.` });
+    n++;
+  }
+  const concernes = lignes.filter((b) => b.total > 0);
+  if (concernes.length) {
+    const { data: dir } = await admin.from('profiles').select('id').eq('ecole_id', ecoleId).in('role', ['direction', 'fondation']);
+    const enRetard = concernes.filter((b) => (b.manquees || []).length).sort((a, b) => b.manquees.length - a.manquees.length);
+    const corps = enRetard.length
+      ? `${concernes.length - enRetard.length} personne(s) à jour, ${enRetard.length} avec des tâches non faites : ` + enRetard.slice(0, 8).map((b) => `${b.nom || 'sans nom'} (${b.manquees.length})`).join(', ') + (enRetard.length > 8 ? '…' : '') + '. Détails : Tâches du personnel.'
+      : `Tout le monde a fait ses tâches aujourd’hui (${concernes.length} personne(s)).`;
+    if ((dir || []).length) await envoyerPush(admin, (dir || []).map((d: { id: string }) => d.id), { title: `📋 Tâches du personnel — ${nomEcole}`, body: corps, url: './index.html', tag: 'bilan-taches-direction' });
+    n++;
+  }
+  return n;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
   { const refus = tropVolumineux(req, 200000); if (refus) return refus; }
@@ -580,6 +619,10 @@ Deno.serve(async (req) => {
         try { nbEnvoyees += await rappelsAppelEnseignants(supabaseAdmin, h.ecole_id, dateDuJour, jourIso, minuteActuelle); }
         catch (e) { erreurs.push(`rappel appel enseignants: ${(e as Error).message}`); }
       }
+
+      // Bilan du soir des tâches du personnel (schema.sql section 137)
+      try { nbEnvoyees += await bilanTaches(supabaseAdmin, h.ecole_id, h.ecoles?.nom_ecole || 'Votre école', dateDuJour, minuteActuelle); }
+      catch (e) { erreurs.push(`bilan taches: ${(e as Error).message}`); }
     }
 
     // Relances de scolarité (schema.sql section 58) — en semaine, une fois par jour

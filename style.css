@@ -2987,3 +2987,38 @@ body.theme-parent .mon-avatar-btn, body.theme-portier .mon-avatar-btn{ width:36p
 .ouvrir-interface{ max-width:620px; }
 .ouvrir-interface .oi-ic{ font-size:44px; }
 .ouvrir-interface h2{ margin:8px 0; }
+/* ---------- Tâches obligatoires du personnel (schema.sql section 137) ---------- */
+.tp-resume{ display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:var(--r-card); background:var(--warning-soft); border:1px solid var(--border); margin-bottom:14px; }
+.tp-resume.ok{ background:var(--success-soft); }
+.tp-resume .btn{ align-self:flex-start; margin-top:6px; }
+.tp-groupe{ margin:16px 0; }
+.tp-groupe-tete{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; border-bottom:2px solid var(--border); padding-bottom:6px; margin-bottom:8px; }
+.tp-groupe-tete h3{ margin:0; font-size:17px; }
+.tp-sous{ font-weight:700; color:var(--text-dim); margin:12px 0 6px; font-size:14px; }
+.tp-liste{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.tp-tache{ border:1px solid var(--border); border-left:4px solid var(--warning); border-radius:12px; padding:10px 12px; background:var(--surface-1); display:flex; flex-direction:column; gap:6px; }
+.tp-tache.faite{ border-left-color:var(--success); }
+.tp-tache.manquee{ border-left-color:var(--danger); }
+.tp-tache.eteinte{ opacity:.6; border-left-color:var(--border); }
+.tp-tache-tete{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.tp-tache-tete > span{ display:inline-flex; align-items:center; gap:8px; }
+.tp-preuve{ font-size:14px; color:var(--text-dim); overflow-wrap:anywhere; }
+.tp-cocher{ display:flex; gap:8px; flex-wrap:wrap; }
+.tp-cocher input{ flex:1 1 180px; min-height:40px; padding:0 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-1); color:var(--text); font:inherit; }
+.tp-inter{ display:inline-flex; align-items:center; gap:6px; font-size:14px; font-weight:600; white-space:nowrap; }
+.tp-equipe{ display:flex; flex-direction:column; gap:8px; }
+.tp-carte{ border:1px solid var(--border); border-radius:var(--r-card); background:var(--surface-1); padding:4px 12px; }
+.tp-carte.retard{ border-left:4px solid var(--warning); }
+.tp-carte.ok{ border-left:4px solid var(--success); }
+.tp-carte-tete{ display:flex; align-items:center; gap:12px; width:100%; padding:8px 0; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer; min-height:48px; }
+.tp-av{ position:relative; width:40px; height:40px; flex-shrink:0; border-radius:50%; background:var(--primary-soft); color:var(--primary-ink); display:inline-flex; align-items:center; justify-content:center; font-weight:800; overflow:hidden; }
+.tp-av .ph-img{ position:absolute; inset:0; }
+.tp-qui{ flex:1; display:flex; flex-direction:column; min-width:0; }
+.tp-qui small{ color:var(--text-dim); }
+.tp-outils{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+.tp-preuves{ margin:8px 0 0; padding-left:18px; font-size:14px; }
+.tp-preuves li{ margin-bottom:4px; }
+.tp-loi{ margin-top:16px; padding:10px 12px; border-radius:10px; background:var(--surface-2); }
+.tp-portier{ margin-bottom:14px; }
+.tp-portier summary{ cursor:pointer; min-height:44px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+@media print{ .tp-outils, .segmente, .tp-loi{ display:none !important; } .tp-table details{ display:block; } .tp-table details > *{ display:block; } }

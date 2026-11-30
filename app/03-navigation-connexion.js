@@ -175,6 +175,8 @@ function renderView(view){
     'registre-notes': renderRegistreNotes,
     'console-parent': () => renderOuvrirInterface('parent'),
     'console-portier': () => renderOuvrirInterface('portier'),
+    'mes-taches': renderMesTaches,
+    'taches-personnel': renderTachesPersonnel,
     'appels-groupes': renderAppelsGroupes,
     permissions: renderPermissions,
   };
