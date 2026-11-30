@@ -152,6 +152,12 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.11.30-1', nouveautes: {
+    commun: [],
+    parent: [ '🔑 Connexion plus simple : le lien personnel envoyé par l’école sert maintenant à Papa ET à Maman (chacun avec son adresse Gmail). Google vous demande toujours quelle adresse utiliser, et si le lien a déjà servi, l’appli vous montre avec quelle adresse.' ],
+    portier: [],
+    personnel: [ '👪 Inviter les familles : le lien personnel de la famille sert maintenant aux deux parents (Papa et Maman), pendant 30 jours. Un parent qui se trompe d’adresse Gmail voit avec quelle adresse le lien a déjà servi.' ],
+  } },
   { version: '2026.11.27-1', nouveautes: {
     commun: [],
     parent: [ '✋ Nouveau : « Permission » — demandez que votre enfant sorte avant l’heure, s’absente ou arrive plus tard, et indiquez qui vient le chercher. L’école vous répond dans l’application.' ],

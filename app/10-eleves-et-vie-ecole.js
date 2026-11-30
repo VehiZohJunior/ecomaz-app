@@ -684,7 +684,7 @@ function messageInvitationFamille(f, code){
     const liste = enfants.length > 1 ? enfants.slice(0, -1).join(', ') + ' et ' + enfants[enfants.length - 1] : enfants[0];
     return `Bonjour, parent de ${liste},\n\n`
       + `${DB.meta.nomEcole} vous invite dans son application EcoMaZ-PARENTS D'ELEVES : absences, devoirs, emploi du temps, scolarité, annonces.\n\n`
-      + `Votre lien personnel (valable 30 jours, pour vous seul) :\n${lienApplication('parent.html')}&invitation=${encodeURIComponent(code)}\n\n`
+      + `Votre lien personnel (valable 30 jours, pour Papa et Maman — chacun avec son adresse Gmail) :\n${lienApplication('parent.html')}&invitation=${encodeURIComponent(code)}\n\n`
       + `1. Ouvrez-le dans Chrome\n2. Touchez « Continuer avec Google »\n3. Choisissez Papa ou Maman : vous arrivez directement dans votre espace, déjà relié à ${f.enfants.length > 1 ? 'vos enfants' : 'votre enfant'}.\n\nMerci !`;
   }
   return messageInvitationFamilleSansLien(f);
@@ -724,7 +724,7 @@ async function ouvrirRelanceParents(classeId){
     <div class="relance-papier"><span class="relance-papier-txt"><strong>${icone('printer')} Familles sans WhatsApp, ou pour aller plus vite : coupons papier</strong>
       <small>Une feuille A4 = 8 coupons à découper et glisser dans le cahier de liaison. Chaque famille scanne SON code et entre directement, déjà reliée à ${familles.length > 1 ? 'ses enfants' : 'son enfant'}.</small></span>
       <button type="button" class="btn secondary sm" onclick="imprimerInvitationsPapier('${classeId}')" ${familles.length ? '' : 'disabled'}>Imprimer ${familles.length} coupon(s)</button></div>
-    <p class="hint" style="margin-top:0;">Touchez « WhatsApp » : le message est prêt, avec le <strong>lien personnel</strong> de la famille (valable 30 jours, utilisable une seule fois). Le parent se connecte avec Google, choisit Papa ou Maman et <strong>entre directement</strong>, déjà relié à ses enfants — rien à valider de votre côté.</p>
+    <p class="hint" style="margin-top:0;">Touchez « WhatsApp » : le message est prêt, avec le <strong>lien personnel</strong> de la famille (valable 30 jours, utilisable par les deux parents). Le parent se connecte avec Google, choisit Papa ou Maman et <strong>entre directement</strong>, déjà relié à ses enfants — rien à valider de votre côté.</p>
     ${familles.length ? `<ul class="relance-liste">${avecTel.concat(sansTel).map(ligne).join('')}</ul>` : '<div class="etat-vide etat-vide-ok"><span>Toutes les familles de cette sélection sont déjà reliées 🎉</span></div>'}
     <div class="form-actions"><button type="button" class="btn secondary" onclick="closeModal()">Fermer</button></div>`);
 }

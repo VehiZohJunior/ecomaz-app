@@ -645,7 +645,20 @@ async function afficherInvitationParent(user){
   const code = codeInvitationParent();
   const { data, error } = await sb.rpc('apercu_invitation_parent', { p_code: code });
   const inv = data && data[0];
-  if(error || !inv || !inv.valide){ oublierInvitationParent(); if(inv && !inv.valide) toast('Ce lien d’invitation a déjà servi ou a expiré : faites votre demande ci-dessous.'); return false; }
+  if(error || !inv){ oublierInvitationParent(); return false; }
+  if(!inv.valide){
+    // Lien déjà servi (Papa et Maman) ou expiré : on dit clairement quel compte Google l'a utilisé
+    const deja = inv.compte_deja_utilise;
+    $('#loginGate').innerHTML = `<div class="login-card"><div class="login-logo">👪</div><h1>${escapeHtml(nomApplication(inv.nom_ecole))}</h1>
+      <div class="sub" style="font-weight:700;">${deja ? 'Ce lien a déjà servi' : 'Ce lien a expiré'}</div>
+      <div class="sub">Vous êtes connecté(e) avec : <strong>${escapeHtml(user.email || '')}</strong></div>
+      ${deja ? `<div class="invitation-perso" style="margin:10px 0;">${icone('mail') || '✉️'} <span>Ce lien a été utilisé avec : <strong>${escapeHtml(deja)}</strong>.<br>Si c’est votre adresse, touchez « Changer de compte Google » et choisissez-la : vous entrerez directement.</span></div>`
+        : `<div class="sub" style="margin:10px 0;">Demandez un nouveau lien à l’école, ou faites votre demande ci-dessous.</div>`}
+      <button type="button" class="btn" style="width:100%;margin-top:6px;" onclick="logoutDemande()">Changer de compte Google</button>
+      <button type="button" class="btn secondary" style="width:100%;margin-top:8px;" onclick="oublierInvitationParent(); showDemandeAcces()">Ce n’est pas mon adresse : faire ma demande à l’école</button>
+    </div>`;
+    return true;
+  }
   const nomDefaut = (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || '';
   $('#loginGate').innerHTML = `<div class="login-card"><div class="login-logo">👪</div><h1>${escapeHtml(nomApplication(inv.nom_ecole))}</h1>
     <div class="sub" style="font-weight:700;">Invitation personnelle</div>

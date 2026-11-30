@@ -93,7 +93,8 @@ async function connexionGoogle(){
   try{ localStorage.setItem('ecomaz_derniere_activite', String(Date.now())); }catch(_e){}
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: window.location.origin + window.location.pathname + window.location.search },
+    // prompt=select_account : Google demande toujours quelle adresse Gmail utiliser (téléphones avec plusieurs comptes)
+    options: { redirectTo: window.location.origin + window.location.pathname + window.location.search, queryParams: { prompt: 'select_account' } },
   });
   if(error) return { ok:false, message: error.message || 'Connexion Google impossible.' };
   return { ok:true };

@@ -5456,3 +5456,65 @@ begin
 end $$;
 drop trigger if exists garder_permissions on permissions;
 create trigger garder_permissions before insert or update on permissions for each row execute function garder_permissions();
+
+-- =====================================================================
+-- 132. INVITATION PARENT : PAPA ET MAMAN, ET COMPTE GOOGLE DÉJÀ UTILISÉ (2026-11-30, accord du fondateur)
+-- =====================================================================
+-- Constat : une invitation par famille, à usage unique. Le 2e parent de la
+-- famille (ou le même parent qui choisit une autre adresse Gmail sur un
+-- nouveau téléphone) tombait sur « déjà utilisée » et restait bloqué.
+-- Désormais : une invitation sert à DEUX comptes Google différents au plus
+-- (Papa et Maman), dans ses 30 jours. Si elle a déjà servi, l'aperçu indique
+-- l'adresse masquée (ex. j•••@gmail.com) pour que le parent reprenne le bon compte.
+alter table invitations_parents add column if not exists utilise_par2 uuid references auth.users(id) on delete set null;
+alter table invitations_parents add column if not exists utilise_at2 timestamptz;
+
+create or replace function masquer_email(p text) returns text
+language sql immutable set search_path = public as $$
+  select case when coalesce(p, '') !~ '@' then '' else left(split_part(p, '@', 1), 1) || '•••@' || split_part(p, '@', 2) end
+$$;
+revoke all on function masquer_email(text) from public, anon, authenticated;
+
+drop function if exists apercu_invitation_parent(text);
+create function apercu_invitation_parent(p_code text)
+returns table (ecole_id uuid, nom_ecole text, enfants text, valide boolean, compte_deja_utilise text, deja_moi boolean)
+language sql stable security definer set search_path = public as $$
+  select i.ecole_id, ec.nom_ecole,
+    (select string_agg(e.prenom || ' (' || coalesce(c.nom, '') || ')', ', ' order by e.prenom) from eleves e left join classes c on c.id = e.classe_id where e.id = any(i.eleve_ids)),
+    i.expire_at > now() and (i.utilise_at is null or i.utilise_at2 is null),
+    (select string_agg(masquer_email(u.email), ' ou ') from auth.users u where u.id in (i.utilise_par, i.utilise_par2)),
+    coalesce(auth.uid() in (i.utilise_par, i.utilise_par2), false)
+  from invitations_parents i join ecoles ec on ec.id = i.ecole_id
+  where i.code = p_code and auth.uid() is not null
+$$;
+revoke all on function apercu_invitation_parent(text) from public, anon;
+grant execute on function apercu_invitation_parent(text) to authenticated;
+
+create or replace function utiliser_invitation_parent(p_code text, p_civilite text, p_nom text)
+returns void language plpgsql security definer set search_path = public as $$
+declare i invitations_parents%rowtype; v_nom text := trim(coalesce(p_nom, '')); e uuid;
+begin
+  if auth.uid() is null then raise exception 'Non connecté'; end if;
+  if p_civilite not in ('M', 'F') then raise exception 'Choisissez Papa ou Maman'; end if;
+  if char_length(v_nom) not between 2 and 80 then raise exception 'Indiquez votre nom'; end if;
+  select * into i from invitations_parents where code = p_code for update;
+  if not found then raise exception 'Invitation introuvable'; end if;
+  if i.expire_at <= now() then raise exception 'Cette invitation a expiré. Demandez un nouveau lien à l''école.'; end if;
+  if i.utilise_at is not null and i.utilise_at2 is not null then raise exception 'Cette invitation a déjà servi aux deux parents. Demandez un nouveau lien à l''école.'; end if;
+  if exists (select 1 from profiles where id = auth.uid()) then raise exception 'Ce compte a déjà un accès EcoMaZ'; end if;
+  insert into profiles (id, ecole_id, role, nom_complet, civilite, nom_appel)
+    values (auth.uid(), i.ecole_id, 'parent', v_nom, p_civilite, upper(split_part(v_nom, ' ', array_length(string_to_array(v_nom, ' '), 1))));
+  foreach e in array i.eleve_ids loop
+    if exists (select 1 from eleves where id = e and ecole_id = i.ecole_id) then
+      insert into parents_eleves (ecole_id, parent_profile_id, eleve_id) values (i.ecole_id, auth.uid(), e) on conflict do nothing;
+    end if;
+  end loop;
+  if i.utilise_at is null then
+    update invitations_parents set utilise_par = auth.uid(), utilise_at = now() where id = i.id;
+  else
+    update invitations_parents set utilise_par2 = auth.uid(), utilise_at2 = now() where id = i.id;
+  end if;
+  update demandes_acces set statut = 'approuvee' where user_id = auth.uid() and ecole_id = i.ecole_id and statut = 'en_attente';
+end $$;
+revoke all on function utiliser_invitation_parent(text, text, text) from public, anon;
+grant execute on function utiliser_invitation_parent(text, text, text) to authenticated;

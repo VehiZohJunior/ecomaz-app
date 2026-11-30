@@ -1422,7 +1422,20 @@ async function afficherInvitationParent(user){
   const code = codeInvitationParent();
   const { data, error } = await sb.rpc('apercu_invitation_parent', { p_code: code });
   const inv = data && data[0];
-  if(error || !inv || !inv.valide){ oublierInvitationParent(); if(inv && !inv.valide) toast('Ce lien d’invitation a déjà servi ou a expiré : faites votre demande ci-dessous.'); return false; }
+  if(error || !inv){ oublierInvitationParent(); return false; }
+  if(!inv.valide){
+    // Lien déjà servi (Papa et Maman) ou expiré : on dit clairement quel compte Google l'a utilisé
+    const deja = inv.compte_deja_utilise;
+    $('#loginGate').innerHTML = `<div class="login-card"><div class="login-logo">👪</div><h1>${escapeHtml(nomApplication(inv.nom_ecole))}</h1>
+      <div class="sub" style="font-weight:700;">${deja ? 'Ce lien a déjà servi' : 'Ce lien a expiré'}</div>
+      <div class="sub">Vous êtes connecté(e) avec : <strong>${escapeHtml(user.email || '')}</strong></div>
+      ${deja ? `<div class="invitation-perso" style="margin:10px 0;">${icone('mail') || '✉️'} <span>Ce lien a été utilisé avec : <strong>${escapeHtml(deja)}</strong>.<br>Si c’est votre adresse, touchez « Changer de compte Google » et choisissez-la : vous entrerez directement.</span></div>`
+        : `<div class="sub" style="margin:10px 0;">Demandez un nouveau lien à l’école, ou faites votre demande ci-dessous.</div>`}
+      <button type="button" class="btn" style="width:100%;margin-top:6px;" onclick="logoutDemande()">Changer de compte Google</button>
+      <button type="button" class="btn secondary" style="width:100%;margin-top:8px;" onclick="oublierInvitationParent(); showDemandeAcces()">Ce n’est pas mon adresse : faire ma demande à l’école</button>
+    </div>`;
+    return true;
+  }
   const nomDefaut = (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || '';
   $('#loginGate').innerHTML = `<div class="login-card"><div class="login-logo">👪</div><h1>${escapeHtml(nomApplication(inv.nom_ecole))}</h1>
     <div class="sub" style="font-weight:700;">Invitation personnelle</div>
@@ -2954,6 +2967,12 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.11.30-1', nouveautes: {
+    commun: [],
+    parent: [ '🔑 Connexion plus simple : le lien personnel envoyé par l’école sert maintenant à Papa ET à Maman (chacun avec son adresse Gmail). Google vous demande toujours quelle adresse utiliser, et si le lien a déjà servi, l’appli vous montre avec quelle adresse.' ],
+    portier: [],
+    personnel: [ '👪 Inviter les familles : le lien personnel de la famille sert maintenant aux deux parents (Papa et Maman), pendant 30 jours. Un parent qui se trompe d’adresse Gmail voit avec quelle adresse le lien a déjà servi.' ],
+  } },
   { version: '2026.11.27-1', nouveautes: {
     commun: [],
     parent: [ '✋ Nouveau : « Permission » — demandez que votre enfant sorte avant l’heure, s’absente ou arrive plus tard, et indiquez qui vient le chercher. L’école vous répond dans l’application.' ],
@@ -6399,7 +6418,7 @@ function messageInvitationFamille(f, code){
     const liste = enfants.length > 1 ? enfants.slice(0, -1).join(', ') + ' et ' + enfants[enfants.length - 1] : enfants[0];
     return `Bonjour, parent de ${liste},\n\n`
       + `${DB.meta.nomEcole} vous invite dans son application EcoMaZ-PARENTS D'ELEVES : absences, devoirs, emploi du temps, scolarité, annonces.\n\n`
-      + `Votre lien personnel (valable 30 jours, pour vous seul) :\n${lienApplication('parent.html')}&invitation=${encodeURIComponent(code)}\n\n`
+      + `Votre lien personnel (valable 30 jours, pour Papa et Maman — chacun avec son adresse Gmail) :\n${lienApplication('parent.html')}&invitation=${encodeURIComponent(code)}\n\n`
       + `1. Ouvrez-le dans Chrome\n2. Touchez « Continuer avec Google »\n3. Choisissez Papa ou Maman : vous arrivez directement dans votre espace, déjà relié à ${f.enfants.length > 1 ? 'vos enfants' : 'votre enfant'}.\n\nMerci !`;
   }
   return messageInvitationFamilleSansLien(f);
@@ -6439,7 +6458,7 @@ async function ouvrirRelanceParents(classeId){
     <div class="relance-papier"><span class="relance-papier-txt"><strong>${icone('printer')} Familles sans WhatsApp, ou pour aller plus vite : coupons papier</strong>
       <small>Une feuille A4 = 8 coupons à découper et glisser dans le cahier de liaison. Chaque famille scanne SON code et entre directement, déjà reliée à ${familles.length > 1 ? 'ses enfants' : 'son enfant'}.</small></span>
       <button type="button" class="btn secondary sm" onclick="imprimerInvitationsPapier('${classeId}')" ${familles.length ? '' : 'disabled'}>Imprimer ${familles.length} coupon(s)</button></div>
-    <p class="hint" style="margin-top:0;">Touchez « WhatsApp » : le message est prêt, avec le <strong>lien personnel</strong> de la famille (valable 30 jours, utilisable une seule fois). Le parent se connecte avec Google, choisit Papa ou Maman et <strong>entre directement</strong>, déjà relié à ses enfants — rien à valider de votre côté.</p>
+    <p class="hint" style="margin-top:0;">Touchez « WhatsApp » : le message est prêt, avec le <strong>lien personnel</strong> de la famille (valable 30 jours, utilisable par les deux parents). Le parent se connecte avec Google, choisit Papa ou Maman et <strong>entre directement</strong>, déjà relié à ses enfants — rien à valider de votre côté.</p>
     ${familles.length ? `<ul class="relance-liste">${avecTel.concat(sansTel).map(ligne).join('')}</ul>` : '<div class="etat-vide etat-vide-ok"><span>Toutes les familles de cette sélection sont déjà reliées 🎉</span></div>'}
     <div class="form-actions"><button type="button" class="btn secondary" onclick="closeModal()">Fermer</button></div>`);
 }
