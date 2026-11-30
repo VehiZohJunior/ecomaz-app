@@ -153,6 +153,12 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-7', nouveautes: {
+    commun: [],
+    parent: [ '✨ Nouvel accueil : votre journée en un coup d’œil (vos enfants à l’école ou non, reste à payer masqué, actions rapides), dans un décor animé de l’école.', '👥 « En ligne » en haut de l’accueil : qui est connecté à l’école (direction, secrétariat, enseignants de votre enfant) et les parents connectés.', '📸 « Ajouter ma photo de profil » directement depuis l’accueil.' ],
+    portier: [],
+    personnel: [ '✨ Direction : l’aperçu de la console des parents s’ouvre sur une nouvelle page d’accueil, confidentielle et animée.' ],
+  } },
   { version: '2026.12.01-6', nouveautes: {
     commun: [],
     parent: [], portier: [],

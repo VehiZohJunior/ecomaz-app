@@ -25,6 +25,7 @@ function enterAppParent(){
   activerPush(true);
   startIdleWatcher();
   startPollingBulles();
+  demarrerConnectesParent();
 }
 function renderActualitesParent(){
   // Trié ici (plutôt que de faire confiance à l'ordre déjà renvoyé par le
@@ -679,15 +680,10 @@ function renderParentDashboard(){
   const plusieurs = mesEnfants.length > 1;
   return `<div class="view active parent-accueil">
     ${appliInstallee() ? '' : `<button type="button" class="btn btn-install-pwa btn-telecharger btn-telecharger-parent">📲 Télécharger l’application sur mon téléphone</button>`}
-    ${renderAccueilParentApp(mesEnfants)}
+    ${renderHerosParent(mesEnfants)}
+    ${renderQuestionAppel() ? `<div class="em-rise" style="--i:1">${renderQuestionAppel()}</div>` : ''}
     ${renderPlateformesEcoleParent()}
     ${renderAnnonceDuMoment()}
-    <div class="em-rise" style="--i:1">
-      <div class="role-etiquette">${titreTableauDeBord('parent')}</div>
-      <h2 class="parent-greeting">${escapeHtml(salutation())} <span class="salut-main em-wave">${window.EmIcones ? EmIcones.svg('hand') : '👋'}</span></h2>
-      <p class="parent-greeting-sub">Voici la semaine de ${plusieurs ? 'vos enfants' : 'votre enfant'}.</p>
-      ${renderQuestionAppel()}
-    </div>
     ${renderAlerteAbsence(mesEnfants)}<div class="abs-justif-zone">${renderAbsencesAJustifier(mesEnfants)}</div>
     ${renderRappelScolariteParent(mesEnfants)}
     ${renderBienvenueParent(mesEnfants)}

@@ -280,6 +280,19 @@
     ecole_a_des_versements: () => true, usage_remplissage_mois: () => 0,
     compter_applaudissements: () => 0, apercu_invitation_parent: () => null,
     creer_invitation_parent: () => 'DEMO-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+    // Personnes connectées vues par un parent (schema.sql section 139)
+    connectes_pour_parent: () => { const moi = profilCourant(); if(!moi || moi.role !== 'parent') return null;
+      const classes = (T.parents_eleves || []).filter(l => l.parent_profile_id === moi.id).map(l => ((T.eleves || []).find(e => e.id === l.eleve_id) || {}).classe_id).filter(Boolean);
+      const nomC = c => ((T.classes || []).find(x => x.id === c) || {}).nom || '';
+      const ecole = (T.profiles || []).filter(p => ['direction', 'secretariat'].includes(p.role) || (p.role === 'enseignant' && (((T.enseignants || []).find(t => t.id === p.enseignant_id) || {}).classes_assignees || []).some(c => classes.includes(c))))
+        .map(p => { const t = (T.enseignants || []).find(x => x.id === p.enseignant_id) || {};
+          return { id: p.id, nom: p.nom_appel || p.nom_complet || 'Sans nom', role: p.role, libelle: p.role === 'direction' ? 'Direction' : p.role === 'secretariat' ? 'Secrétariat' : 'Enseignant(e) — ' + (t.classes_assignees || []).filter(c => classes.includes(c)).map(nomC).join(', '),
+            en_ligne: enLigneDemo(p.id), vu_le: vuDemo(p.id), photo_maj: ((T.photos_profils || []).find(x => x.user_id === p.id) || {}).maj || null }; })
+        .sort((x, y) => ['direction', 'secretariat', 'enseignant'].indexOf(x.role) - ['direction', 'secretariat', 'enseignant'].indexOf(y.role));
+      const parents = (T.profiles || []).filter(p => p.role === 'parent' && (p.id === moi.id || enLigneDemo(p.id)))
+        .map(p => ({ id: p.id, moi: p.id === moi.id, nom: (p.civilite === 'F' ? 'Maman ' : p.civilite === 'M' ? 'Papa ' : '') + (p.nom_appel || String(p.nom_complet || 'Parent').split(' ')[0].toUpperCase()), photo_maj: ((T.photos_profils || []).find(x => x.user_id === p.id) || {}).maj || null }))
+        .sort((x, y) => (y.moi ? 1 : 0) - (x.moi ? 1 : 0));
+      return { ecole, nb_parents: parents.length, parents }; },
     // Tâches obligatoires du personnel (schema.sql section 137), calculées sur la base fictive
     mes_taches: () => { const moi = profilCourant(); const reg = (T.reglages_taches || [])[0] || {};
       return { actif: !!reg.actif, heure_bilan: String(reg.heure_bilan || '18:30').slice(0, 5).replace(':', 'h'), jour_classe: new Date().getDay() >= 1 && new Date().getDay() <= 5, date: aujourdhui(), taches: moi && reg.actif ? tachesDemo(moi) : [] }; },

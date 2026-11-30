@@ -123,15 +123,33 @@ function renderChoixEleveApercu(){
       <span class="ap-ini" aria-hidden="true">${escapeHtml(((e.prenom || '?')[0] || '?').toUpperCase())}</span>
       <span class="ap-id"><strong>${escapeHtml(e.nom + ' ' + e.prenom)}</strong><small>${escapeHtml(nomClasse(e.classeId))}</small></span>
       <span class="ap-ouvrir">Ouvrir ›</span></button></li>`;
-  return `<div class="view active"><section class="ap-choix" aria-labelledby="apTitre">
-    <div class="ap-entete">
-      <span class="ap-cadenas" aria-hidden="true">${window.EmIcones ? EmIcones.svg('lock-keyhole') : '🔒'}</span>
-      <div><h2 id="apTitre">Console des parents — aperçu confidentiel</h2>
-        <p>Les informations d’un élève (scolarité, santé, présences, conduite, notes, messages) restent fermées. Choisissez un élève pour voir sa console exactement comme ses parents la voient.</p></div>
+  const m = (apercuDir.base && apercuDir.base.meta) || {};
+  return `<div class="view active">
+  <section class="ph-heros ph-heros-dir" aria-labelledby="apTitre">
+    <div class="ph-fond" aria-hidden="true"><span class="ph-bulle b1"></span><span class="ph-bulle b2"></span><span class="ph-bulle b3"></span><span class="ph-grain"></span></div>
+    <div class="ph-haut em-rise" style="--i:0">
+      <span class="ph-logo" aria-hidden="true">${m.logo ? `<img src="${escapeHtml(m.logo)}" alt="">` : escapeHtml((m.nomEcole || 'E').trim().charAt(0))}</span>
+      <span class="ph-ecole"><small>Accès de la direction</small><strong>${escapeHtml(m.nomEcole || 'EcoMaZ')}</strong></span>
+      <span class="ph-connectes ph-cadenas-pill">${window.EmIcones ? EmIcones.svg('lock-keyhole') : '🔒'}<span>Confidentiel</span></span>
     </div>
-    <ul class="ap-garanties">
-      <li>Réservé à la direction</li><li>Lecture seule : aucune action envoyée</li><li>Rien ne reste affiché en partant</li>
-    </ul>
+    <div class="ph-grille">
+      <div class="ph-texte">
+        <p class="ph-date em-rise" style="--i:1">${escapeHtml(typeof dateLongueParent === 'function' ? dateLongueParent() : '')}</p>
+        <h1 id="apTitre" class="ph-titre em-rise" style="--i:2">Console des parents, <span class="ph-surligne">aperçu confidentiel</span></h1>
+        <p class="ph-sous em-rise" style="--i:3">Voyez la console exactement comme les parents d’un élève la voient. Tout reste fermé tant que vous n’avez pas choisi un élève.</p>
+        <ul class="ph-garanties em-rise" style="--i:4">
+          <li>${icone('shield')}Réservé à la direction</li><li>${icone('eye')}Lecture seule</li><li>${icone('lock')}Rien ne reste affiché</li>
+        </ul>
+      </div>
+      <div class="ph-visuel" aria-hidden="true">
+        ${typeof SCENE_PARENT === 'string' ? SCENE_PARENT : ''}
+        <div class="ph-carte c-presence"><span class="ph-carte-ic">${icone('users')}</span><span><small>Élèves</small><strong>${(apercuDir.eleves || []).length}</strong></span></div>
+        <div class="ph-carte c-scol"><span class="ph-carte-ic">${icone('school')}</span><span><small>Classes</small><strong>${classes.length}</strong></span></div>
+      </div>
+    </div>
+  </section>
+  <section class="ap-choix em-rise" style="--i:5" aria-label="Choisir un élève">
+    <h2 class="ap-titre-choix">Choisir un élève</h2>
     <label class="ap-recherche"><span class="sr-only">Rechercher un élève</span>
       <input type="search" id="apRecherche" value="${escapeHtml(apercuDir.recherche || '')}" placeholder="Tapez le nom de l’élève…" autocomplete="off"
         oninput="apercuDir.recherche=this.value; apercuDir.classe=null; majChoixApercu()"></label>

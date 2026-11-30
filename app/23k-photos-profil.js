@@ -88,6 +88,7 @@ function majMonAvatar(){
   b.title = d ? 'Ma photo de profil' : 'Ajouter ma photo de profil';
   b.setAttribute('aria-label', b.title);
   b.classList.toggle('sans-photo', !d);
+  if(typeof majHerosMoi === 'function') majHerosMoi();
 }
 
 /* --------------------------- Choisir / recadrer --------------------------- */

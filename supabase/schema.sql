@@ -6094,3 +6094,70 @@ end $$;
 drop trigger if exists role_parent_avec_enfants on profiles;
 create trigger role_parent_avec_enfants before update of role on profiles
   for each row execute function verifier_role_parent_avec_enfants();
+
+-- =====================================================================
+-- 139. PERSONNES CONNECTÉES SUR LA CONSOLE DES PARENTS (2026-12-01)
+-- Choix du fondateur (les 3 options proposées) : un parent voit
+-- - l'école connectée : direction, secrétariat et les enseignants de SES
+--   enfants (nom, fonction, photo, voyant vert, dernière connexion) ;
+-- - le nombre de parents connectés ;
+-- - les noms et photos des parents connectés.
+-- Pour les familles : on ne montre d'un parent que son nom d'appel
+-- (« Papa KOUASSI ») et sa photo — jamais ses enfants, son téléphone ni
+-- son email ; seulement les parents connectés à cet instant, de la même école.
+-- =====================================================================
+create or replace function connectes_pour_parent() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_ecole uuid := mon_ecole_id(); v_classes text[];
+begin
+  if not coalesce(est_parent(), false) or not double_verification_ok() then raise exception 'Accès refusé'; end if;
+  v_classes := array(select e.classe_id from parents_eleves pe join eleves e on e.id = pe.eleve_id
+                     where pe.parent_profile_id = auth.uid() and e.classe_id is not null);
+  return jsonb_build_object(
+    'ecole', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'nom', s.nom, 'role', s.role, 'libelle', s.libelle,
+        'en_ligne', s.en_ligne, 'vu_le', s.vu_le, 'photo_maj', s.photo_maj) order by s.ordre, s.en_ligne desc, s.nom)
+      from (
+        select p.id, coalesce(nullif(btrim(p.nom_appel), ''), nullif(btrim(p.nom_complet), ''), 'Sans nom') as nom, p.role::text as role,
+          case p.role::text when 'direction' then 'Direction' when 'secretariat' then 'Secrétariat'
+            else 'Enseignant(e) — ' || coalesce((select string_agg(c.nom, ', ' order by c.nom) from classes c
+                   where c.id = any(t.classes_assignees) and c.id = any(v_classes)), '') end as libelle,
+          case p.role::text when 'direction' then 1 when 'secretariat' then 2 else 3 end as ordre,
+          coalesce(pp.vu_le > now() - interval '2 minutes', false) as en_ligne, pp.vu_le, ph.maj as photo_maj
+        from profiles p
+        left join enseignants t on t.id = p.enseignant_id
+        left join presence_personnel pp on pp.user_id = p.id
+        left join photos_profils ph on ph.user_id = p.id
+        where p.ecole_id = v_ecole
+          and (p.role::text in ('direction','secretariat')
+               or (p.role::text = 'enseignant' and t.statut = 'Actif' and t.classes_assignees && v_classes))
+      ) s), '[]'::jsonb),
+    'nb_parents', (select count(*) from profiles p join presence_personnel pp on pp.user_id = p.id
+                   where p.ecole_id = v_ecole and p.role::text = 'parent' and pp.vu_le > now() - interval '2 minutes'),
+    'parents', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'nom', x.nom, 'moi', x.moi, 'photo_maj', x.photo_maj) order by x.moi desc, x.nom)
+      from (
+        select p.id, p.id = auth.uid() as moi, ph.maj as photo_maj,
+          concat_ws(' ', case p.civilite when 'M' then 'Papa' when 'F' then 'Maman' end,
+            coalesce(nullif(btrim(p.nom_appel), ''), upper(split_part(btrim(coalesce(p.nom_complet, '')), ' ', 1)), 'Parent')) as nom
+        from profiles p join presence_personnel pp on pp.user_id = p.id
+        left join photos_profils ph on ph.user_id = p.id
+        where p.ecole_id = v_ecole and p.role::text = 'parent' and pp.vu_le > now() - interval '2 minutes'
+        order by p.id = auth.uid() desc, pp.vu_le desc limit 60
+      ) x), '[]'::jsonb));
+end $$;
+revoke all on function connectes_pour_parent() from public, anon;
+grant execute on function connectes_pour_parent() to authenticated;
+
+-- Photos visibles par un parent : le personnel de son école, et les parents connectés en ce moment
+create or replace function photos_profils_de(p_ids uuid[])
+returns table (user_id uuid, photo text, maj timestamptz)
+language sql stable security definer set search_path = public as $$
+  select ph.user_id, ph.photo, ph.maj
+  from photos_profils ph join profiles p on p.id = ph.user_id
+  where ph.user_id = any(p_ids[1:200]) and ph.ecole_id = mon_ecole_id() and double_verification_ok()
+    and (ph.user_id = auth.uid()
+         or (est_personnel() and (p.role::text <> 'parent' or est_perso_admin()))
+         or (coalesce(est_parent(), false) and (p.role::text in ('direction','secretariat','enseignant')
+             or (p.role::text = 'parent' and exists (select 1 from presence_personnel pp where pp.user_id = p.id and pp.vu_le > now() - interval '10 minutes')))))
+$$;
+revoke all on function photos_profils_de(uuid[]) from public, anon;
+grant execute on function photos_profils_de(uuid[]) to authenticated;
