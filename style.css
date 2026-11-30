@@ -2894,3 +2894,30 @@ body.pc-ouvert .topbar{ z-index:310; }
 .perm-sous{ font-size:15px; margin:16px 0 0; }
 .perm-2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .rf-impression .table td, .rf-impression .table th{ padding:6px 8px; }
+
+/* ----- Signal des parents et du portier + suivi des liens d'invitation (30/11/2026) ----- */
+.pc-personne.pc-sans-clic{ cursor:default; }
+.pc-personne.pc-sans-clic:hover{ background:none; }
+.pc-parents{ border-top:1px solid var(--border); padding-top:6px; }
+.pc-parents .pc-txt strong, .pc-parents .pc-txt small{ white-space:normal; }
+.pc-suivi-btn{ width:100%; margin:2px 0 4px; }
+.parent-voyant{ margin-right:6px; vertical-align:middle; }
+.si-resume{ display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px; margin-bottom:10px; }
+.si-resume > div{ background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px; display:flex; flex-direction:column; }
+.si-resume strong{ font-size:22px; line-height:1.1; }
+.si-resume span{ font-size:12px; color:var(--text-dim); }
+.si-resume .ok strong{ color:var(--success); }
+.si-resume .attente strong{ color:var(--accent-ink, var(--text)); }
+.si-filtres{ margin-bottom:8px; }
+.si-liste{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.si-ligne{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px; border:1px solid var(--border); border-left:4px solid var(--border-strong); border-radius:10px; background:var(--surface-1); }
+.si-ligne.si-enligne, .si-ligne.si-connecte{ border-left-color:var(--success); }
+.si-ligne.si-attente{ border-left-color:#f59e0b; }
+.si-txt{ flex:1 1 220px; min-width:0; display:flex; flex-direction:column; }
+.si-txt small{ color:var(--text-dim); font-size:12px; }
+.si-detail{ font-size:13px; margin-top:4px; }
+.si-actions{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.si-badge{ display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 10px; border-radius:var(--r-pill); background:var(--surface-2); }
+.si-badge.vert, .si-badge.ok{ background:color-mix(in srgb, var(--success) 14%, transparent); color:var(--success); }
+.si-badge.attente{ background:color-mix(in srgb, #f59e0b 16%, transparent); color:#92400e; }
+.si-badge.gris{ color:var(--text-dim); }

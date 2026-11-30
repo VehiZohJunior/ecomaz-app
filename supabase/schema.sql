@@ -5518,3 +5518,92 @@ begin
 end $$;
 revoke all on function utiliser_invitation_parent(text, text, text) from public, anon;
 grant execute on function utiliser_invitation_parent(text, text, text) to authenticated;
+
+-- =====================================================================
+-- 133. SIGNAL DES PARENTS ET DU PORTIER ; SUIVI DES LIENS D'INVITATION (2026-11-30)
+-- =====================================================================
+-- Demande du fondateur : savoir CONCRÈTEMENT si le parent qui a reçu le lien
+-- a pu se connecter, voir combien de parents sont connectés, et avoir le
+-- voyant (vert / gris) aussi pour les parents et pour le portier.
+-- - Présence : les applications Parent et Portier envoient le même signal
+--   « je suis là » que le personnel (table presence_personnel).
+-- - Le portier apparaît dans la liste « Personnes connectées » du personnel
+--   (voyant seulement : la messagerie entre collègues reste au personnel).
+-- - Les parents ne sont visibles QUE par l'administration (secrétariat,
+--   direction, fondation) : nom, enfants, voyant, dernière connexion.
+-- - Suivi des liens d'invitation : pour chaque lien, utilisé ou non, par
+--   qui (Papa / Maman), quand, et si le parent est connecté maintenant.
+create or replace function signaler_presence() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(mon_role()::text, '') not in ('direction','fondation','secretariat','enseignant','parent','portier') then return; end if;
+  if not double_verification_ok() then return; end if;
+  insert into presence_personnel (user_id, ecole_id, vu_le) values (auth.uid(), mon_ecole_id(), now())
+  on conflict (user_id) do update set ecole_id = excluded.ecole_id, vu_le = now();
+end $$;
+revoke all on function signaler_presence() from public, anon;
+grant execute on function signaler_presence() to authenticated;
+
+create or replace function personnel_connecte()
+returns table (id uuid, nom text, role text, civilite text, en_ligne boolean, vu_le timestamptz, non_lus integer)
+language sql stable security definer set search_path = public as $$
+  select p.id,
+         coalesce(nullif(btrim(p.nom_complet), ''), 'Sans nom'),
+         p.role::text, p.civilite,
+         coalesce(pp.vu_le > now() - interval '2 minutes', false),
+         pp.vu_le,
+         (select count(*)::int from messages_personnel m
+           where m.destinataire_id = auth.uid() and m.expediteur_id = p.id and m.lu_at is null)
+  from profiles p
+  left join presence_personnel pp on pp.user_id = p.id
+  where est_personnel() and double_verification_ok()
+    and p.ecole_id = mon_ecole_id() and p.id <> auth.uid()
+    and p.role::text in ('direction','fondation','secretariat','enseignant','portier')
+  order by 5 desc, 2;
+$$;
+revoke all on function personnel_connecte() from public, anon;
+grant execute on function personnel_connecte() to authenticated;
+
+-- Parents de MON école (administration seulement)
+create or replace function parents_connectes()
+returns table (id uuid, nom text, civilite text, enfants text, en_ligne boolean, vu_le timestamptz, derniere_connexion timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.id, coalesce(nullif(btrim(p.nom_complet), ''), 'Parent'), p.civilite,
+    (select string_agg(e.prenom || ' ' || e.nom || coalesce(' (' || c.nom || ')', ''), ', ' order by e.nom, e.prenom)
+       from parents_eleves pe join eleves e on e.id = pe.eleve_id left join classes c on c.id = e.classe_id
+      where pe.parent_profile_id = p.id),
+    coalesce(pp.vu_le > now() - interval '2 minutes', false),
+    pp.vu_le,
+    greatest(pp.vu_le, u.last_sign_in_at)
+  from profiles p
+  join auth.users u on u.id = p.id
+  left join presence_personnel pp on pp.user_id = p.id
+  where est_perso_admin() and double_verification_ok()
+    and p.ecole_id = mon_ecole_id() and p.role = 'parent'
+  order by 5 desc, 7 desc nulls last, 2;
+$$;
+revoke all on function parents_connectes() from public, anon;
+grant execute on function parents_connectes() to authenticated;
+
+-- Suivi des liens d'invitation (administration seulement)
+create or replace function suivi_invitations_parents()
+returns table (id uuid, enfants text, eleve_ids uuid[], telephone text, cree_le timestamptz, expire_le timestamptz,
+               parent1 text, utilise_le1 timestamptz, parent2 text, utilise_le2 timestamptz,
+               en_ligne boolean, vu_le timestamptz)
+language sql stable security definer set search_path = public as $$
+  select i.id,
+    (select string_agg(e.prenom || ' ' || e.nom || coalesce(' (' || c.nom || ')', ''), ', ' order by e.nom, e.prenom)
+       from eleves e left join classes c on c.id = e.classe_id where e.id = any(i.eleve_ids)),
+    i.eleve_ids, i.telephone, i.created_at, i.expire_at,
+    (select coalesce(case p.civilite when 'M' then 'Papa' when 'F' then 'Maman' end || ' — ', '') || coalesce(p.nom_complet, '') from profiles p where p.id = i.utilise_par),
+    i.utilise_at,
+    (select coalesce(case p.civilite when 'M' then 'Papa' when 'F' then 'Maman' end || ' — ', '') || coalesce(p.nom_complet, '') from profiles p where p.id = i.utilise_par2),
+    i.utilise_at2,
+    coalesce((select bool_or(pp.vu_le > now() - interval '2 minutes') from presence_personnel pp where pp.user_id in (i.utilise_par, i.utilise_par2)), false),
+    (select max(pp.vu_le) from presence_personnel pp where pp.user_id in (i.utilise_par, i.utilise_par2))
+  from invitations_parents i
+  where est_perso_admin() and double_verification_ok() and i.ecole_id = mon_ecole_id()
+  order by coalesce(i.utilise_at2, i.utilise_at, i.created_at) desc;
+$$;
+revoke all on function suivi_invitations_parents() from public, anon;
+grant execute on function suivi_invitations_parents() to authenticated;

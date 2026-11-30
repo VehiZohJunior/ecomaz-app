@@ -614,6 +614,7 @@ function renderLiensParents(){
         <button class="btn${sansParent.length ? ' secondary' : ''}" onclick="imprimerInvitationsPapier('')">🖨️ Coupons personnels (familles non reliées)</button>
         <button class="btn secondary" onclick="ouvrirCouponsInvitation(false)" title="Lien général de l’application, sans code personnel (réunion de rentrée…)">Coupons généraux (lien de l’école)</button>
         <button class="btn secondary" onclick="imprimerAffiche('parent.html')">🖨️ Affiche A4</button>
+        <button class="btn secondary" onclick="ouvrirSuiviInvitations()">📨 Suivi des liens envoyés : qui a pu se connecter ?</button>
       </div>
       <div class="groupe-wa">
         <div class="groupe-wa-tete"><span class="etat-vide-ic" aria-hidden="true">${icone('send')}</span><div><strong>Le plus rapide : le groupe WhatsApp de la classe</strong><span>Un message prêt à coller, avec le lien et 3 étapes simples.</span></div></div>
@@ -719,7 +720,7 @@ async function ouvrirRelanceParents(classeId){
   openModal('Inviter les familles sur WhatsApp', `
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;">
       <select class="puce-select petit" aria-label="Classe" onchange="ouvrirRelanceParents(this.value)"><option value="">Toutes les classes</option>${DB.classes.map(c => `<option value="${c.id}" ${classeId === c.id ? 'selected' : ''}>${escapeHtml(c.nom)}</option>`).join('')}</select>
-      <span class="hint" style="margin:0;"><strong>${faites}</strong> / ${avecTel.length} famille(s) invitée(s) depuis ce téléphone</span>
+      <span class="hint" style="margin:0;"><strong>${faites}</strong> / ${avecTel.length} famille(s) invitée(s) depuis ce téléphone · <button type="button" class="lien-discret" onclick="ouvrirSuiviInvitations()">Qui a pu se connecter ?</button></span>
     </div>
     <div class="relance-papier"><span class="relance-papier-txt"><strong>${icone('printer')} Familles sans WhatsApp, ou pour aller plus vite : coupons papier</strong>
       <small>Une feuille A4 = 8 coupons à découper et glisser dans le cahier de liaison. Chaque famille scanne SON code et entre directement, déjà reliée à ${familles.length > 1 ? 'ses enfants' : 'son enfant'}.</small></span>

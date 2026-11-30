@@ -48,6 +48,18 @@ Deno.serve(async (req) => {
       titre = '🔔 Nouvelle demande d’accès';
       const roleLib = ({ portier: 'PORTIER', enseignant: 'ENSEIGNANT', parent: 'PARENT' } as Record<string, string>)[d.role_demande] || String(d.role_demande || '').toUpperCase();
       texte = `${d.nom || 'Quelqu’un'} demande l’accès ${roleLib}. À valider dans ${d.role_demande === 'enseignant' ? 'Enseignants → Inscriptions des enseignants' : d.role_demande === 'parent' ? 'Parents ↔ Élèves → Inscriptions des parents' : 'Paramètres → Demandes d’accès'}.`;
+    } else if (type === 'parent_connecte') {
+      // Un parent vient d'entrer avec son lien d'invitation personnel (schema.sql sections 132-133)
+      const { data: inv } = await admin.from('invitations_parents').select('ecole_id, eleve_ids, utilise_par, utilise_at, utilise_par2, utilise_at2')
+        .or(`utilise_par.eq.${user.id},utilise_par2.eq.${user.id}`).limit(1).maybeSingle();
+      const quand = inv ? (inv.utilise_par === user.id ? inv.utilise_at : inv.utilise_at2) : null;
+      if (!inv || !quand || quand < depuis) throw new Error('Connexion introuvable');
+      const { data: p } = await admin.from('profiles').select('nom_complet, civilite').eq('id', user.id).single();
+      const { data: enf } = await admin.from('eleves').select('prenom, nom').in('id', inv.eleve_ids || []);
+      ecoleId = inv.ecole_id; roles = ['secretariat', 'direction', 'fondation'];
+      titre = '✅ Un parent s’est connecté';
+      const qui = (p?.civilite === 'M' ? 'Papa' : p?.civilite === 'F' ? 'Maman' : 'Le parent') + (p?.nom_complet ? ` (${p.nom_complet})` : '');
+      texte = `${qui} de ${(enf || []).map(e => e.prenom + ' ' + e.nom).join(', ') || 'votre élève'} a ouvert son lien d’invitation et est entré dans l’application.`;
     } else if (type === 'absence') {
       const { data: a } = await admin.from('absences_signalees').select('ecole_id, eleve_id, date_debut, date_fin, motif')
         .eq('parent_id', user.id).gte('created_at', depuis).order('created_at', { ascending: false }).limit(1).maybeSingle();

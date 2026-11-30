@@ -152,6 +152,12 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.11.30-2', nouveautes: {
+    commun: [],
+    parent: [ '🟢 Un voyant vert à côté de votre nom : vous êtes bien connecté(e) à l’école.' ],
+    portier: [ '🟢 Quand l’application Portier est ouverte, l’école voit que vous êtes en service.' ],
+    personnel: [ '📨 « Suivi des liens envoyés » (Parents ↔ Élèves) : pour chaque lien d’invitation, vous voyez si le parent a pu se connecter, qui (Papa ou Maman), quand, et s’il est connecté maintenant. Notification et message à l’écran à chaque nouvelle connexion ; « Renvoyer sur WhatsApp » pour les autres.', '👥 Personnes connectées : le portier apparaît avec son voyant, et l’administration voit les parents (nombre de connectés, voyant vert / gris, dernière connexion).' ],
+  } },
   { version: '2026.11.30-1', nouveautes: {
     commun: [],
     parent: [ '🔑 Connexion plus simple : le lien personnel envoyé par l’école sert maintenant à Papa ET à Maman (chacun avec son adresse Gmail). Google vous demande toujours quelle adresse utiliser, et si le lien a déjà servi, l’appli vous montre avec quelle adresse.' ],

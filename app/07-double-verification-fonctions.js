@@ -197,6 +197,7 @@ async function entrerSelonRole(){
       throw err;
     }
     enterAppParent();
+    demarrerSignalPresence();
     return;
   }
   // Un compte portier a lui aussi son propre chemin de chargement minimal
@@ -212,6 +213,7 @@ async function entrerSelonRole(){
       throw err;
     }
     enterAppPortier();
+    demarrerSignalPresence();
     return;
   }
   DB = await chargerDB();

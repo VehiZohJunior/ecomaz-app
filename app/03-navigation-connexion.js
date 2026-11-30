@@ -682,6 +682,7 @@ async function utiliserInvitationParent(ev){
   const { error } = await sb.rpc('utiliser_invitation_parent', { p_code: codeInvitationParent(), p_civilite: civ, p_nom: nom });
   if(error){ $('#invErr').textContent = error.message; b.disabled = false; b.textContent = 'Accéder à mon espace'; return false; }
   oublierInvitationParent();
+  try{ await Promise.race([sb.functions.invoke('notifier-personnel', { body: { type: 'parent_connecte' } }), new Promise(r => setTimeout(r, 3000))]); }catch(_e){}
   try{ localStorage.removeItem('ecomaz_profil_cache'); }catch(_e){}
   location.href = location.pathname + (window.ECOLE_VITRINE ? '?ecole=' + encodeURIComponent(window.ECOLE_VITRINE.id) : '');
   return false;

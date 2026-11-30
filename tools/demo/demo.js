@@ -202,9 +202,21 @@
         chronologie: chrono };
     },
     personnel_connecte: () => { const moi = profilCourant(); if(!moi || !PERSONNEL.includes(moi.role)) return [];
-      return (T.profiles || []).filter(p => p.id !== moi.id && PERSONNEL.includes(p.role)).map(p => ({ id: p.id, nom: p.nom_complet, role: p.role, civilite: p.civilite,
+      return (T.profiles || []).filter(p => p.id !== moi.id && (PERSONNEL.includes(p.role) || p.role === 'portier')).map(p => ({ id: p.id, nom: p.nom_complet, role: p.role, civilite: p.civilite,
         en_ligne: enLigneDemo(p.id), vu_le: vuDemo(p.id), non_lus: (T.messages_personnel || []).filter(m => m.destinataire_id === moi.id && m.expediteur_id === p.id && !m.lu_at).length }))
         .sort((a, b) => (b.en_ligne - a.en_ligne) || a.nom.localeCompare(b.nom)); },
+    parents_connectes: () => { const moi = profilCourant(); if(!moi || !['secretariat','direction','fondation'].includes(moi.role)) return [];
+      const nomEleve = id => { const e = (T.eleves || []).find(x => x.id === id); return e ? e.prenom + ' ' + e.nom : ''; };
+      return (T.profiles || []).filter(p => p.role === 'parent').map(p => ({ id: p.id, nom: p.nom_complet, civilite: p.civilite,
+        enfants: (T.parents_eleves || []).filter(l => l.parent_profile_id === p.id).map(l => nomEleve(l.eleve_id)).filter(Boolean).join(', '),
+        en_ligne: enLigneDemo(p.id), vu_le: vuDemo(p.id), derniere_connexion: vuDemo(p.id) })).sort((a, b) => (b.en_ligne - a.en_ligne) || a.nom.localeCompare(b.nom)); },
+    suivi_invitations_parents: () => { const moi = profilCourant(); if(!moi || !['secretariat','direction','fondation'].includes(moi.role)) return [];
+      const el = (T.eleves || []).filter(e => e.statut === 'Actif').slice(0, 12), parents = (T.profiles || []).filter(p => p.role === 'parent'), j = n => new Date(Date.now() - n * 86400000).toISOString();
+      return el.map((e, k) => { const utilise = k % 3 !== 2, p = parents[k % Math.max(parents.length, 1)];
+        return { id: 'inv-demo-' + k, enfants: e.prenom + ' ' + e.nom, eleve_ids: [e.id], telephone: '07' + String(10000000 + k * 7919).slice(0, 8), cree_le: j(10 - k % 5), expire_le: j(-20 + (k === 11 ? 40 : 0)),
+          parent1: utilise ? ((p && p.civilite === 'F') ? 'Maman — ' : 'Papa — ') + (p ? p.nom_complet : 'Parent') : null, utilise_le1: utilise ? j(k % 4) : null,
+          parent2: k % 4 === 0 ? 'Maman — ' + e.nom : null, utilise_le2: k % 4 === 0 ? j(1) : null,
+          en_ligne: utilise && k % 5 === 0, vu_le: utilise ? j(k % 3) : null }; }); },
     marquer_messages_lus: (a) => { const moi = profilCourant(); let n = 0; (T.messages_personnel || []).forEach(m => { if(moi && m.destinataire_id === moi.id && m.expediteur_id === (a && a.p_de) && !m.lu_at){ m.lu_at = new Date().toISOString(); n++; } }); enregistrer(); return n; },
     mes_fonctions: () => { const p = profilCourant(); return p ? [{ role: p.role, principale: true }] : []; },
     compteur_portier_jour: () => (T.notifications_portier || []).filter(n => String(n.created_at || '').startsWith(aujourdhui())).length,
@@ -253,7 +265,7 @@
   };
   const client = {
     from: requete,
-    rpc: (nom, args) => { if(!/^(mes_|personnel_connecte|compteur|jeton|usage|ecole_a|compter|apercu|signaler_presence|quitter_presence|etat_|rapport_|affichage_|ecole_preinscription|rechercher|liste_|lire_|stat)/.test(nom)){ window.__demoEcritures = (window.__demoEcritures || 0) + 1; (window.__demoTables = window.__demoTables || []).push('rpc ' + nom); } return ok(RPC[nom] ? RPC[nom](args) : []); },
+    rpc: (nom, args) => { if(!/^(mes_|personnel_connecte|parents_connectes|suivi_invitations|compteur|jeton|usage|ecole_a|compter|apercu|signaler_presence|quitter_presence|etat_|rapport_|affichage_|ecole_preinscription|rechercher|liste_|lire_|stat)/.test(nom)){ window.__demoEcritures = (window.__demoEcritures || 0) + 1; (window.__demoTables = window.__demoTables || []).push('rpc ' + nom); } return ok(RPC[nom] ? RPC[nom](args) : []); },
     functions: { invoke: async (nom, o) => { window.__demoEcritures = (window.__demoEcritures || 0) + 1; (window.__demoTables = window.__demoTables || []).push('fonction ' + nom); await new Promise(r => setTimeout(r, 300)); return { data: FONCTIONS[nom] ? FONCTIONS[nom](o && o.body) : { ok: true, demo: true, message: 'Action simulée (démonstration)' }, error: null }; } },
     channel(){ const c = { on(){ return c; }, subscribe(){ return c; }, unsubscribe(){}, send(){ return Promise.resolve('ok'); } }; return c; },
     removeChannel(){}, removeAllChannels(){},

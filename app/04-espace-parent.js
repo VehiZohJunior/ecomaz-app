@@ -14,7 +14,7 @@ function enterAppParent(){
     <span class="pt-textes"><span class="pt-sur">EcoMaZ Parents</span><span class="pt-ecole">${escapeHtml(DB.meta.nomEcole || '')}</span></span></span>
     <span class="sr-only">${escapeHtml(window.ESPACE_FIXE ? nomApplication() : 'Espace Parent')}</span>`;
   const pill = $('#topbarPill');
-  pill.innerHTML = `${escapeHtml(session.nomComplet||'')} <button class="btn secondary sm" style="margin-left:10px;" onclick="logoutRole()">🔒 Déconnexion</button>`;
+  pill.innerHTML = `<span class="pc-voyant vert parent-voyant" title="Connecté(e) : l’école voit que vous êtes là" aria-label="Connecté(e)"></span>${escapeHtml(session.nomComplet||'')} <button class="btn secondary sm" style="margin-left:10px;" onclick="logoutRole()">🔒 Déconnexion</button>`;
   rafraichirBulles();
   $('#viewContainer').innerHTML = renderParentDashboard();
   let nav = document.getElementById('parentNav');

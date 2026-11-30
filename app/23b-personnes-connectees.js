@@ -11,7 +11,7 @@
    est à l'écran ; connecté = signal de moins de 2 minutes.
    ===================================================================== */
 const PC_ROLES = ['direction', 'fondation', 'secretariat', 'enseignant'];
-const pc = { liste: [], timer: null, convAvec: null, convTimer: null, ouvert: false, horsLigneOuvert: false, dernierNonLus: null, envoiEnCours: false };
+const pc = { liste: [], parents: null, invitUtilisees: null, parentsOuvert: false, timer: null, signalTimer: null, convAvec: null, convTimer: null, ouvert: false, horsLigneOuvert: false, dernierNonLus: null, envoiEnCours: false };
 
 function pcActif(){ return PC_ROLES.includes(ui.role) && !!session.userId; }
 
@@ -24,6 +24,8 @@ function demarrerPersonnesConnectees(){
 }
 function arreterPersonnesConnectees(silencieux){
   clearInterval(pc.timer); pc.timer = null;
+  clearInterval(pc.signalTimer); pc.signalTimer = null;
+  pc.parents = null; pc.invitUtilisees = null;
   clearInterval(pc.convTimer); pc.convTimer = null;
   pc.liste = []; pc.convAvec = null; pc.ouvert = false; pc.dernierNonLus = null;
   document.body.classList.remove('pc-ouvert');
@@ -46,6 +48,7 @@ async function pcBattement(){
       if(de) toast(`💬 Nouveau message de ${de.nom}`);
     }
     pc.dernierNonLus = nonLus;
+    if(pcAdmin()) await pcChargerParents();
     pcMajBouton();
     if(pc.ouvert) pcMajPanneau();
   }catch(_e){ /* réseau : on réessaiera au prochain battement */ }
@@ -63,7 +66,7 @@ function pcInstallerBouton(){
 }
 
 function pcMajBouton(){
-  const enLigne = pc.liste.filter(p => p.en_ligne).length;
+  const enLigne = pc.liste.filter(p => p.en_ligne).length + (pc.parents || []).filter(p => p.en_ligne).length;
   const nonLus = pc.liste.reduce((s, p) => s + (p.non_lus || 0), 0);
   const c = document.getElementById('pcCompte'), b = document.getElementById('pcNonLus'), btn = document.getElementById('pcBtn');
   if(c){ c.hidden = !enLigne; c.textContent = enLigne; }
@@ -98,6 +101,9 @@ function pcInitiales(nom){ return String(nom || '?').split(/\s+/).filter(Boolean
 function pcFonction(role){ return (ROLES[role] && ROLES[role].label) || role; }
 
 function pcLigne(p){
+  if(p.role === 'portier') return `<li><div class="pc-personne pc-sans-clic">
+      <span class="pc-avatar" aria-hidden="true">🚪<span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}"></span></span>
+      <span class="pc-txt"><strong>${escapeHtml(p.nom)}</strong><small>Portier · ${p.en_ligne ? '<span class="pc-en-ligne">en service</span>' : pcVuIlYa(p.vu_le)}</small></span></div></li>`;
   return `<li><button type="button" class="pc-personne" onclick="pcOuvrirDiscussion('${p.id}')">
       <span class="pc-avatar" aria-hidden="true">${escapeHtml(pcInitiales(p.nom))}<span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}"></span></span>
       <span class="pc-txt"><strong>${escapeHtml(p.nom)}</strong><small>${escapeHtml(pcFonction(p.role))} · ${p.en_ligne ? '<span class="pc-en-ligne">connecté(e)</span>' : pcVuIlYa(p.vu_le)}</small></span>
@@ -119,6 +125,7 @@ function pcMajPanneau(){
       <summary><span class="pc-voyant gris"></span> Pas connectées (${horsLigne.length})</summary>
       ${horsLigne.length ? `<ul class="pc-liste">${horsLigne.map(pcLigne).join('')}</ul>` : '<p class="pc-vide">Tout le monde est connecté.</p>'}
     </details>
+    ${pcAdmin() ? pcSectionParents() : ''}
     <p class="pc-aide">Touchez un nom pour lui écrire. Le message reste dans l’application, même si la personne n’est pas connectée.</p>`;
 }
 
@@ -187,4 +194,122 @@ async function pcEnvoyer(){
   }finally{
     pc.envoiEnCours = false; if(btn) btn.disabled = false; t.focus();
   }
+}
+
+
+/* =====================================================================
+   SIGNAL DES PARENTS ET DU PORTIER + SUIVI DES LIENS D'INVITATION (30/11/2026)
+   - Les applications Parent et Portier envoient le même signal « je suis là ».
+   - L'administration (secrétariat, direction, fondation) voit les parents :
+     combien sont connectés, voyant vert / gris, dernière connexion.
+   - « Suivi des liens envoyés » : pour chaque lien d'invitation, le parent
+     a-t-il pu se connecter ? Qui (Papa / Maman), quand, connecté maintenant ?
+   - Dès qu'un parent entre avec son lien : notification + message à l'écran.
+   Règles côté serveur : schema.sql section 133.
+   ===================================================================== */
+function pcAdmin(){ return ['secretariat', 'direction', 'fondation'].includes(ui.role); }
+
+// Parent et portier : signal « je suis là » toutes les 45 s tant que l'appli est à l'écran
+function pcSignalSimple(){ if(!document.hidden) sb.rpc('signaler_presence').then(() => {}, () => {}); }
+function demarrerSignalPresence(){
+  clearInterval(pc.signalTimer); pc.signalTimer = null;
+  if(!['parent', 'portier'].includes(ui.role) || !session.userId) return;
+  pcSignalSimple();
+  pc.signalTimer = setInterval(pcSignalSimple, 45000);
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden && pc.signalTimer) pcSignalSimple(); });
+
+async function pcChargerParents(){
+  try{
+    const [rp, ri] = await Promise.all([sb.rpc('parents_connectes'), sb.rpc('suivi_invitations_parents')]);
+    if(rp.error) throw rp.error;
+    pc.parents = rp.data || [];
+    // Parent entré avec son lien depuis le dernier passage : on le dit tout de suite
+    const utilisees = new Map();
+    (ri.data || []).forEach(i => { if(i.utilise_le1) utilisees.set(i.id + ':1', i.parent1); if(i.utilise_le2) utilisees.set(i.id + ':2', i.parent2); });
+    if(pc.invitUtilisees){
+      const nouveaux = [...utilisees.entries()].filter(([k]) => !pc.invitUtilisees.has(k));
+      if(nouveaux.length === 1) toast(`✅ ${nouveaux[0][1] || 'Un parent'} vient de se connecter avec son lien d’invitation`);
+      else if(nouveaux.length > 1) toast(`✅ ${nouveaux.length} parents viennent de se connecter avec leur lien d’invitation`);
+    }
+    if(!ri.error) pc.invitUtilisees = new Set(utilisees.keys());
+  }catch(_e){ /* réseau : prochain passage */ }
+}
+
+function pcSectionParents(){
+  const parents = pc.parents || [];
+  const enLigne = parents.filter(p => p.en_ligne);
+  const ligne = p => `<li><div class="pc-personne pc-sans-clic">
+      <span class="pc-avatar" aria-hidden="true">${escapeHtml(pcInitiales(p.nom))}<span class="pc-voyant ${p.en_ligne ? 'vert' : 'gris'}"></span></span>
+      <span class="pc-txt"><strong>${p.civilite === 'M' ? 'Papa · ' : p.civilite === 'F' ? 'Maman · ' : ''}${escapeHtml(p.nom)}</strong>
+        <small>${escapeHtml(p.enfants || 'aucun enfant relié')} · ${p.en_ligne ? '<span class="pc-en-ligne">connecté(e)</span>' : pcVuIlYa(p.derniere_connexion)}</small></span></div></li>`;
+  return `<details class="pc-groupe pc-parents"${pc.parentsOuvert ? ' open' : ''} ontoggle="pc.parentsOuvert = this.open">
+      <summary><span class="pc-voyant ${enLigne.length ? 'vert' : 'gris'}"></span> Parents : ${enLigne.length} connecté${enLigne.length > 1 ? 's' : ''} sur ${parents.length}</summary>
+      ${parents.length ? `<ul class="pc-liste">${parents.map(ligne).join('')}</ul>` : '<p class="pc-vide">Aucun compte parent pour l’instant.</p>'}
+    </details>
+    <button type="button" class="btn secondary sm pc-suivi-btn" onclick="pcBasculer(false); ouvrirSuiviInvitations()">📨 Suivi des liens envoyés aux parents</button>`;
+}
+
+/* ----------------------- Suivi des liens envoyés ----------------------- */
+const suiviInv = { liste: [], filtre: 'tous' };
+function etatInvitation(i){
+  if(i.en_ligne) return 'enligne';
+  if(i.utilise_le1 || i.utilise_le2) return 'connecte';
+  return new Date(i.expire_le) < new Date() ? 'expire' : 'attente';
+}
+function siDateHeure(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+function siCorps(html){ const b = document.getElementById('modalBody'); if(b) b.innerHTML = html; }
+async function ouvrirSuiviInvitations(){
+  openModal('Suivi des liens envoyés aux parents', '<div class="hint">Chargement…</div>');
+  const { data, error } = await sb.rpc('suivi_invitations_parents');
+  if(error){ siCorps('<div class="etat-vide"><span>Impossible de charger le suivi. Vérifiez la connexion internet, puis réessayez.</span></div>'); return; }
+  suiviInv.liste = data || [];
+  afficherSuiviInvitations();
+}
+function afficherSuiviInvitations(){
+  const l = suiviInv.liste, compte = k => l.filter(i => etatInvitation(i) === k).length;
+  const connectes = compte('enligne') + compte('connecte'), deux = l.filter(i => i.utilise_le1 && i.utilise_le2).length;
+  const filtres = [['tous', `Tous (${l.length})`], ['ok', `✅ Connectés (${connectes})`], ['attente', `⏳ Pas encore (${compte('attente')})`], ['expire', `⌛ Expirés (${compte('expire')})`]];
+  const visibles = l.filter(i => { const e = etatInvitation(i); return suiviInv.filtre === 'tous' || (suiviInv.filtre === 'ok' ? (e === 'enligne' || e === 'connecte') : e === suiviInv.filtre); });
+  const ligne = i => {
+    const e = etatInvitation(i);
+    const qui = [i.utilise_le1 && `${escapeHtml(i.parent1 || 'Parent')} — le ${siDateHeure(i.utilise_le1)}`, i.utilise_le2 && `${escapeHtml(i.parent2 || 'Parent')} — le ${siDateHeure(i.utilise_le2)}`].filter(Boolean);
+    const badge = e === 'enligne' ? '<span class="si-badge vert"><span class="pc-voyant vert"></span> Connecté maintenant</span>'
+      : e === 'connecte' ? '<span class="si-badge ok">✅ A pu se connecter</span>'
+      : e === 'expire' ? '<span class="si-badge gris">⌛ Expiré sans être utilisé</span>'
+      : '<span class="si-badge attente">⏳ Pas encore utilisé</span>';
+    const detail = qui.length ? qui.join('<br>') + (i.vu_le && e !== 'enligne' ? `<br><span class="hint">${pcVuIlYa(i.vu_le)}</span>` : '')
+      : `Lien créé le ${siDateHeure(i.cree_le)} · ${e === 'expire' ? 'a expiré' : 'expire'} le ${new Date(i.expire_le).toLocaleDateString('fr-FR')}`;
+    const peutRenvoyer = !qui.length && i.telephone && (i.eleve_ids || []).some(id => eleveById(id));
+    return `<li class="si-ligne si-${e}">
+      <div class="si-txt"><strong>${escapeHtml(i.enfants || '—')}</strong>${i.telephone ? `<small>${escapeHtml(telLisible(String(i.telephone)))}</small>` : ''}
+        <div class="si-detail">${detail}</div></div>
+      <div class="si-actions">${badge}${peutRenvoyer ? `<button type="button" class="btn secondary sm" id="siRenv_${i.id}" onclick="renvoyerInvitation('${i.id}')">Renvoyer sur WhatsApp</button>` : ''}</div>
+    </li>`;
+  };
+  siCorps(`
+    <div class="si-resume">
+      <div><strong>${l.length}</strong><span>liens envoyés</span></div>
+      <div class="ok"><strong>${connectes}</strong><span>ont pu se connecter</span></div>
+      <div><strong>${deux}</strong><span>familles : Papa et Maman</span></div>
+      <div class="attente"><strong>${compte('attente') + compte('expire')}</strong><span>pas encore connectés</span></div>
+    </div>
+    <div class="segmente si-filtres" role="group" aria-label="Filtrer les liens">${filtres.map(([k, t]) => `<button type="button" class="seg${suiviInv.filtre === k ? ' actif' : ''}" onclick="suiviInv.filtre='${k}'; afficherSuiviInvitations()">${t}</button>`).join('')}</div>
+    <p class="hint">« A pu se connecter » : le parent a ouvert son lien, s’est connecté avec Google et est entré dans son espace. Vous recevez aussi une notification à chaque nouvelle connexion.</p>
+    ${visibles.length ? `<ul class="si-liste">${visibles.map(ligne).join('')}</ul>` : '<div class="etat-vide"><span>Aucun lien dans cette catégorie.</span></div>'}
+    <div class="form-actions"><button type="button" class="btn secondary" onclick="ouvrirSuiviInvitations()">🔄 Actualiser</button><button type="button" class="btn secondary" onclick="closeModal()">Fermer</button></div>`);
+}
+// Renvoyer : même lien s'il est encore valable, sinon un nouveau ; puis bouton WhatsApp prêt
+async function renvoyerInvitation(id){
+  const i = suiviInv.liste.find(x => x.id === id); if(!i) return;
+  const b = document.getElementById('siRenv_' + id); if(b){ b.disabled = true; b.textContent = 'Un instant…'; }
+  const tel = String(i.telephone || '').replace(/\D/g, '').slice(-10);
+  const f = { tel, enfants: (i.eleve_ids || []).map(eleveById).filter(Boolean) };
+  const { data: code, error } = await sb.rpc('creer_invitation_parent', { p_eleve_ids: f.enfants.map(e => e.id), p_tel: tel });
+  if(error || !code){ if(b){ b.disabled = false; b.textContent = 'Renvoyer sur WhatsApp'; } toast('Lien impossible à préparer : vérifiez la connexion.'); return; }
+  window.__codesInvitation = window.__codesInvitation || {}; window.__codesInvitation[tel] = code;
+  if(b) b.outerHTML = `<a class="btn sm" href="https://wa.me/225${tel}?text=${encodeURIComponent(messageInvitationFamille(f, code))}" target="_blank" rel="noopener" onclick="marquerRelanceParent('${tel}')">📲 Envoyer sur WhatsApp</a>`;
 }
