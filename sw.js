@@ -6,7 +6,7 @@
    d'attente hors ligne (voir supabase-client.js) — pas ce fichier, qui ne
    s'occupe que des fichiers de l'application (HTML/CSS/JS/icônes).
    ========================================================================= */
-const CACHE_NAME = 'ecomaz-shell-v221';
+const CACHE_NAME = 'ecomaz-shell-v222';
 const SHELL_FILES = [
   './',
   './index.html',

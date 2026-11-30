@@ -26,7 +26,7 @@ for (const role of roles) {
   const def = SCENES[role];
   const dossier = join(ICI, 'captures', role);
   mkdirSync(dossier, { recursive: true });
-  const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, bypassCSP: true, colorScheme: 'light', locale: 'fr-FR', serviceWorkers: 'block' });
+  const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, bypassCSP: true, colorScheme: 'light', locale: 'fr-FR', userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', serviceWorkers: 'block' });
   await ctx.route('**/demo-donnees.js', async route => {
     const r = await route.fetch(); let t = await r.text();
     t = t.replaceAll('École Les Flamboyants', 'Votre école').replaceAll('école fictive', 'adresse de l’école');

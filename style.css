@@ -2946,3 +2946,7 @@ body.pc-ouvert .topbar{ z-index:310; }
 .pf-admin-ligne{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:12px; }
 .pf-admin-ligne .pf-txt small a{ color:var(--text-dim); }
 .pf-admin-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+.pf-admin-ligne .pf-txt{ flex:1 1 0; min-width:0; }
+.pf-admin-ligne .pf-ic.pf-whatsapp{ background:color-mix(in srgb, #25d366 16%, var(--surface-1)); }
+.pf-admin-ligne .pf-ic.pf-facebook{ background:color-mix(in srgb, #1877f2 12%, var(--surface-1)); }
+.pf-admin-actions{ width:100%; justify-content:flex-end; }
