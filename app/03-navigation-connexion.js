@@ -83,11 +83,13 @@ function texteSalutation(civ, nom){
   if(!titres || !civ) return 'Bonjour' + (nom ? ', ' + nom : '');
   return `Bonjour, ${titres[civ]}${nom ? ' ' + nom : ''}`;
 }
-function salutation(){ return texteSalutation(civiliteCourante(), session.nomAppel || nomAppelParDefaut()); }
+// Aperçu de la direction (console des parents) : la personne connectée N'EST PAS le parent de l'élève
+function apercuParentDirection(){ return window.__apercuDirection === 'parent'; }
+function salutation(){ if(apercuParentDirection()) return 'Bonjour, chers parents'; return texteSalutation(civiliteCourante(), session.nomAppel || nomAppelParDefaut()); }
 // « Comment voudriez-vous que je vous appelle ? » — posée à chaque utilisateur
 // tant qu'il n'a pas répondu (ou quand il veut changer)
 function renderQuestionAppel(){
-  if(!TITRES_APPEL[ui.role]) return '';
+  if(!TITRES_APPEL[ui.role] || apercuParentDirection()) return '';
   if(ui.role === 'enseignant' && !session.enseignantId) return ''; // « Je m'enrôle » demande déjà civilité et nom
   if(session.nomAppel && !ui.modifierAppel) return `<button type="button" class="lien-discret appel-changer" onclick="ui.modifierAppel=true; rafraichirAccueil()">Changer comment je vous appelle</button>`;
   if(ui.appelPlusTard && !ui.modifierAppel) return '';

@@ -153,6 +153,12 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-5', nouveautes: {
+    commun: [],
+    parent: [], portier: [],
+    personnel: [ '🔒 Un élève ne peut être relié qu’à un vrai compte parent de l’école : le serveur refuse tout lien vers un compte de la direction, du secrétariat, d’un enseignant ou du portier.',
+      '👁 Direction : dans l’aperçu de la console des parents, votre nom n’apparaît plus comme « Papa » ou « Maman » de l’élève affiché (« Bonjour, chers parents »). L’aperçu n’a jamais relié l’élève à votre compte.' ],
+  } },
   { version: '2026.12.01-4', nouveautes: {
     commun: [],
     parent: [],

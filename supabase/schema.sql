@@ -6050,3 +6050,47 @@ begin
 end $$;
 revoke all on function generer_bilans_taches(uuid, date) from public, anon, authenticated;
 grant execute on function generer_bilans_taches(uuid, date) to service_role;
+
+-- =====================================================================
+-- 138. UN ÉLÈVE N'EST RELIÉ QU'À UN VRAI COMPTE PARENT (2026-12-01)
+-- Demande du fondateur : « veille à ce qu'un enfant ne soit pas affecté à
+-- quelqu'un qui n'en est pas parent ». Le serveur refuse désormais :
+-- - de relier un élève à un compte qui n'est pas un compte PARENT
+--   (direction, fondation, secrétariat, enseignant, portier) ;
+-- - de relier un élève à un parent d'une autre école ;
+-- - de transformer en compte du personnel un compte parent encore relié à
+--   des enfants (il faut d'abord retirer les liens).
+-- Vérifié avant : aucun lien existant vers un compte non parent.
+-- (L'aperçu « Console des parents » de la direction n'a jamais créé de lien :
+--  c'était l'affichage du nom de la direction, corrigé dans l'application.)
+-- =====================================================================
+create or replace function verifier_lien_parent_eleve() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_role text; v_ecole_parent uuid; v_ecole_eleve uuid;
+begin
+  select role::text, ecole_id into v_role, v_ecole_parent from profiles where id = new.parent_profile_id;
+  select ecole_id into v_ecole_eleve from eleves where id = new.eleve_id;
+  if coalesce(v_role, '') <> 'parent' then
+    raise exception 'Ce compte n''est pas un compte parent : impossible de lui relier un élève.';
+  end if;
+  if v_ecole_parent is distinct from v_ecole_eleve or new.ecole_id is distinct from v_ecole_eleve then
+    raise exception 'Le parent et l''élève ne sont pas dans la même école.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists lien_parent_eleve_verifie on parents_eleves;
+create trigger lien_parent_eleve_verifie before insert or update on parents_eleves
+  for each row execute function verifier_lien_parent_eleve();
+
+create or replace function verifier_role_parent_avec_enfants() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.role::text = 'parent' and new.role::text is distinct from 'parent'
+     and exists (select 1 from parents_eleves where parent_profile_id = new.id) then
+    raise exception 'Ce compte parent est relié à des enfants : retirez d''abord ces liens avant d''en faire un compte du personnel.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists role_parent_avec_enfants on profiles;
+create trigger role_parent_avec_enfants before update of role on profiles
+  for each row execute function verifier_role_parent_avec_enfants();

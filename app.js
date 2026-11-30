@@ -864,11 +864,13 @@ function texteSalutation(civ, nom){
   if(!titres || !civ) return 'Bonjour' + (nom ? ', ' + nom : '');
   return `Bonjour, ${titres[civ]}${nom ? ' ' + nom : ''}`;
 }
-function salutation(){ return texteSalutation(civiliteCourante(), session.nomAppel || nomAppelParDefaut()); }
+// Aperçu de la direction (console des parents) : la personne connectée N'EST PAS le parent de l'élève
+function apercuParentDirection(){ return window.__apercuDirection === 'parent'; }
+function salutation(){ if(apercuParentDirection()) return 'Bonjour, chers parents'; return texteSalutation(civiliteCourante(), session.nomAppel || nomAppelParDefaut()); }
 // « Comment voudriez-vous que je vous appelle ? » — posée à chaque utilisateur
 // tant qu'il n'a pas répondu (ou quand il veut changer)
 function renderQuestionAppel(){
-  if(!TITRES_APPEL[ui.role]) return '';
+  if(!TITRES_APPEL[ui.role] || apercuParentDirection()) return '';
   if(ui.role === 'enseignant' && !session.enseignantId) return ''; // « Je m'enrôle » demande déjà civilité et nom
   if(session.nomAppel && !ui.modifierAppel) return `<button type="button" class="lien-discret appel-changer" onclick="ui.modifierAppel=true; rafraichirAccueil()">Changer comment je vous appelle</button>`;
   if(ui.appelPlusTard && !ui.modifierAppel) return '';
@@ -1575,7 +1577,7 @@ function enterAppParent(){
     <span class="pt-textes"><span class="pt-sur">EcoMaZ Parents</span><span class="pt-ecole">${escapeHtml(DB.meta.nomEcole || '')}</span></span></span>
     <span class="sr-only">${escapeHtml(window.ESPACE_FIXE ? nomApplication() : 'Espace Parent')}</span>`;
   const pill = $('#topbarPill');
-  pill.innerHTML = `<span class="pc-voyant vert parent-voyant" title="Connecté(e) : l’école voit que vous êtes là" aria-label="Connecté(e)"></span>${escapeHtml(session.nomComplet||'')} <button class="btn secondary sm" style="margin-left:10px;" onclick="logoutRole()">🔒 Déconnexion</button>`;
+  pill.innerHTML = `<span class="pc-voyant vert parent-voyant" title="Connecté(e) : l’école voit que vous êtes là" aria-label="Connecté(e)"></span>${apercuParentDirection() ? 'Aperçu de la direction' : escapeHtml(session.nomComplet||'')} <button class="btn secondary sm" style="margin-left:10px;" onclick="logoutRole()">🔒 Déconnexion</button>`;
   rafraichirBulles();
   $('#viewContainer').innerHTML = renderParentDashboard();
   let nav = document.getElementById('parentNav');
@@ -2235,7 +2237,7 @@ function renderParentDashboard(){
       <div class="panel"><div class="etat-vide"><span class="etat-vide-ic" aria-hidden="true">${icone('users')}</span><span>Aucun enfant n’est encore relié à votre compte. Le secrétariat de l’école le fera après avoir validé votre demande.</span></div></div>
     </div>`;
   }
-  const prenomParent = (session.nomComplet||'').trim().split(/\s+/)[0] || '';
+  const prenomParent = apercuParentDirection() ? '' : (session.nomComplet||'').trim().split(/\s+/)[0] || '';
   const plusieurs = mesEnfants.length > 1;
   return `<div class="view active parent-accueil">
     ${appliInstallee() ? '' : `<button type="button" class="btn btn-install-pwa btn-telecharger btn-telecharger-parent">📲 Télécharger l’application sur mon téléphone</button>`}
@@ -2561,9 +2563,9 @@ function ouvrirProfilParent(){
   const enfants = (DB.eleves||[]).map(e => `<li>${escapeHtml(eleveFullName(e))} — ${escapeHtml(classeName(e.classeId))}</li>`).join('');
   openModal('Mon profil', `
     <div class="profil-parent">
-      <div class="profil-nom">${escapeHtml(session.nomComplet || '')}</div>
+      <div class="profil-nom">${apercuParentDirection() ? 'Aperçu de la direction — ce n’est pas un compte parent' : escapeHtml(session.nomComplet || '')}</div>
       <div class="hint">${escapeHtml(nomApplication())}</div>
-      ${enfants ? `<div class="profil-sous">Enfant(s) relié(s)</div><ul class="profil-enfants">${enfants}</ul>` : ''}
+      ${enfants ? `<div class="profil-sous">${apercuParentDirection() ? 'Élève affiché dans l’aperçu (aucun lien avec votre compte)' : 'Enfant(s) relié(s)'}</div><ul class="profil-enfants">${enfants}</ul>` : ''}
       ${window.choisirTailleTexte ? `<div class="profil-sous">Taille du texte</div>
       <div class="segmente profil-texte" role="group" aria-label="Taille du texte">${[['normal', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']].map(([v, l]) => `<button type="button" class="seg${(window.tailleTexteActuelle ? window.tailleTexteActuelle() : 'normal') === v ? ' actif' : ''}" onclick="choisirTailleTexte('${v}'); this.parentElement.querySelectorAll('.seg').forEach(b => b.classList.toggle('actif', b === this))">${l}</button>`).join('')}</div>` : ''}
     </div>
@@ -3001,6 +3003,12 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-5', nouveautes: {
+    commun: [],
+    parent: [], portier: [],
+    personnel: [ '🔒 Un élève ne peut être relié qu’à un vrai compte parent de l’école : le serveur refuse tout lien vers un compte de la direction, du secrétariat, d’un enseignant ou du portier.',
+      '👁 Direction : dans l’aperçu de la console des parents, votre nom n’apparaît plus comme « Papa » ou « Maman » de l’élève affiché (« Bonjour, chers parents »). L’aperçu n’a jamais relié l’élève à votre compte.' ],
+  } },
   { version: '2026.12.01-4', nouveautes: {
     commun: [],
     parent: [],
@@ -17903,6 +17911,7 @@ async function chargerPhotos(liste){
 
 /* ------------------------------ Mon avatar ------------------------------ */
 async function installerMonAvatar(){
+  if(window.__apercuDirection === 'parent') return; // aperçu : la direction n'est pas le parent affiché
   if(!session.userId) return;
   const droite = document.querySelector('.topbar-right'); if(!droite) return;
   let b = document.getElementById('monAvatarBtn');

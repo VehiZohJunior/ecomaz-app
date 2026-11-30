@@ -56,6 +56,7 @@ async function chargerPhotos(liste){
 
 /* ------------------------------ Mon avatar ------------------------------ */
 async function installerMonAvatar(){
+  if(window.__apercuDirection === 'parent') return; // aperçu : la direction n'est pas le parent affiché
   if(!session.userId) return;
   const droite = document.querySelector('.topbar-right'); if(!droite) return;
   let b = document.getElementById('monAvatarBtn');
