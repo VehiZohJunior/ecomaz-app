@@ -203,12 +203,12 @@ def page():
     <div class="grille-tarifs">
       <article class="carte-tarif em-reveal">
         <h3>Installation</h3>
-        <p class="prix">600 000 <span>F CFA</span></p>
+        <p class="prix">200 000 <span>F CFA</span></p>
         <p class="tarif-note">Paiement unique : mise en place, paramétrage de votre école et prise en main.</p>
       </article>
       <article class="carte-tarif carte-tarif--forte em-reveal">
         <h3>Entretien technique</h3>
-        <p class="prix">50 000 <span>F CFA / mois</span></p>
+        <p class="prix">50 000 <span>F CFA / an</span></p>
         <p class="tarif-note">Hébergement, sauvegardes, mises à jour et assistance.</p>
       </article>
     </div>
