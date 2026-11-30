@@ -170,6 +170,12 @@ export const SCENES = {
       { nom: 'rapports', titre: 'Le rapport général du mois', avant: vue('rapports'), attente: 1200,
         voix: 'Le rapport général réunit tout le mois dans un seul fichier Excel.',
         etapes: ['Menu → Rapports et téléchargements.', 'Rapport général de l’école : choisissez le mois, touchez Télécharger. Un seul fichier Excel avec la synthèse et le détail.', 'Aussi : comptabilité, grand livre, sauvegarde complète.'] },
+      { nom: 'apercu-parents', titre: 'Voir la console des parents', page: 'parent.html', avant: `(() => { const s = document.querySelector('#bandeauApercu select'); if (s && s.options.length > 5) { s.value = s.options[5].value; choisirEleveApercu(s.value); } window.scrollTo(0, 0); })()`, attente: 1800,
+        voix: 'La direction peut voir la console des parents, exactement comme eux. Choisissez un élève dans le bandeau jaune. C’est un aperçu en lecture seule.',
+        etapes: ['Menu → « Console des parents (aperçu) » → Ouvrir.', 'Dans le bandeau jaune, choisissez l’élève : vous voyez la console comme ses parents (présence, devoirs, notes, scolarité…).', 'Lecture seule : rien n’est envoyé à la place d’un parent. « ↩ Application principale » pour revenir.'] },
+      { nom: 'interface-portier', titre: 'Utiliser l’interface Portier', page: 'portier.html', avant: 'window.scrollTo(0, 0)', attente: 1500,
+        voix: 'La direction peut aussi ouvrir l’interface Portier et signaler l’arrivée d’un parent : l’enseignant est prévenu.',
+        etapes: ['Menu → « Interface Portier » → Ouvrir.', 'Tapez le nom de l’élève ou choisissez sa classe, puis signalez l’arrivée du parent : l’enseignant est prévenu.', 'Les sorties autorisées du jour s’affichent en bas. « ↩ Application principale » pour revenir.'] },
     ],
   },
 };

@@ -45,18 +45,21 @@ for (const role of roles) {
   page.on('pageerror', e => console.log(`  ⚠ ${role} : ${e.message}`));
   await page.goto(BASE + def.page, { waitUntil: 'load' });
   await attendre(3500);
-  await page.evaluate(() => {
+  const nettoyer = () => page.evaluate(() => {
     try { (window.VERSIONS || []).forEach(v => localStorage.setItem(`ecomaz_nouveautes_${v.version}_${session.userId}`, '1')); } catch (_e) {}
     document.querySelectorAll('.nouveautes-overlay, #nouveautesModal').forEach(e => e.remove());
     const s = document.createElement('style');
-    s.textContent = '#demo-pastille{display:none!important} #appelObligatoire{display:none!important} .toast,#toastStack{display:none!important}';
+    s.textContent = '#demo-pastille{display:none!important} #appelObligatoire{display:none!important} .toast,#toastStack{display:none!important} .btn-telecharger-parent{display:none!important}';
     document.head.appendChild(s);
     if (typeof closeModal === 'function') closeModal();
   });
+  await nettoyer();
   let n = 0;
   for (const sc of def.scenes) {
     n++;
     try {
+      // Scène sur une autre page (ex. la direction qui ouvre la console des parents)
+      if (sc.page) { await page.goto(BASE + sc.page, { waitUntil: 'load' }); await attendre(4000); await nettoyer(); }
       if (sc.avant) await page.evaluate(sc.avant);
       await attendre(sc.attente || 900);
       const fichier = join(dossier, `${String(n).padStart(2, '0')}-${sc.nom}.png`);
