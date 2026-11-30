@@ -1,4 +1,4 @@
-﻿/* =========================================================================
+/* =========================================================================
    EcoMaZ â€” Service Worker
    Rend l'application installable ("Ajouter Ã  l'Ã©cran d'accueil") et lui
    permet de s'ouvrir mÃªme sans connexion. Les donnÃ©es elles-mÃªmes sont
