@@ -1,12 +1,12 @@
-/* =========================================================================
-   EcoMaZ — Service Worker
-   Rend l'application installable ("Ajouter à l'écran d'accueil") et lui
-   permet de s'ouvrir même sans connexion. Les données elles-mêmes sont
-   mises en cache et synchronisées séparément, via IndexedDB et la file
-   d'attente hors ligne (voir supabase-client.js) — pas ce fichier, qui ne
-   s'occupe que des fichiers de l'application (HTML/CSS/JS/icônes).
+﻿/* =========================================================================
+   EcoMaZ â€” Service Worker
+   Rend l'application installable ("Ajouter Ã  l'Ã©cran d'accueil") et lui
+   permet de s'ouvrir mÃªme sans connexion. Les donnÃ©es elles-mÃªmes sont
+   mises en cache et synchronisÃ©es sÃ©parÃ©ment, via IndexedDB et la file
+   d'attente hors ligne (voir supabase-client.js) â€” pas ce fichier, qui ne
+   s'occupe que des fichiers de l'application (HTML/CSS/JS/icÃ´nes).
    ========================================================================= */
-const CACHE_NAME = 'ecomaz-shell-v224';
+const CACHE_NAME = 'ecomaz-shell-v225';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -33,10 +33,10 @@ const SHELL_FILES = [
   './icon-maskable-512.png',
 ];
 
-// Bibliothèques venant d'un autre site, indispensables au démarrage (21/11/2026) :
-// avant, elles n'étaient pas gardées → sans réseau, l'application ne démarrait pas.
-// Adresses VERSIONNÉES (le contenu ne change jamais) : gardées sans limite de temps,
-// servies depuis le téléphone d'abord. L'empreinte de sécurité (SRI) reste vérifiée.
+// BibliothÃ¨ques venant d'un autre site, indispensables au dÃ©marrage (21/11/2026) :
+// avant, elles n'Ã©taient pas gardÃ©es â†’ sans rÃ©seau, l'application ne dÃ©marrait pas.
+// Adresses VERSIONNÃ‰ES (le contenu ne change jamais) : gardÃ©es sans limite de temps,
+// servies depuis le tÃ©lÃ©phone d'abord. L'empreinte de sÃ©curitÃ© (SRI) reste vÃ©rifiÃ©e.
 const CDN_FICHIERS = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
@@ -48,7 +48,7 @@ const estCdnGarde = (url) => CDN_FICHIERS.includes(url) || url.startsWith('https
 self.addEventListener('install', (event) => {
   event.waitUntil(Promise.all([
     caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_FILES)),
-    // Jamais bloquant : si le site extérieur ne répond pas, l'installation continue
+    // Jamais bloquant : si le site extÃ©rieur ne rÃ©pond pas, l'installation continue
     caches.open(CACHE_CDN).then((cache) => Promise.all(CDN_FICHIERS.map((u) => cache.add(new Request(u, { mode: 'cors', credentials: 'omit' })).catch(() => null)))),
   ]));
   self.skipWaiting();
@@ -61,12 +61,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Réseau d'abord — toujours la version la plus fraîche dès qu'il y a une
-// connexion (aucun risque de rester bloqué sur une vieille version après
-// une mise à jour). Le cache ne sert que de repli si le réseau échoue.
+// RÃ©seau d'abord â€” toujours la version la plus fraÃ®che dÃ¨s qu'il y a une
+// connexion (aucun risque de rester bloquÃ© sur une vieille version aprÃ¨s
+// une mise Ã  jour). Le cache ne sert que de repli si le rÃ©seau Ã©choue.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  // Bibliothèques extérieures : téléphone d'abord, réseau sinon (puis gardées)
+  // BibliothÃ¨ques extÃ©rieures : tÃ©lÃ©phone d'abord, rÃ©seau sinon (puis gardÃ©es)
   if (estCdnGarde(event.request.url)) {
     event.respondWith(caches.open(CACHE_CDN).then((cache) => cache.match(event.request, { ignoreVary: true }).then((trouve) => trouve || fetch(event.request).then((rep) => {
       if (rep && (rep.ok || rep.type === 'opaque')) cache.put(event.request, rep.clone()).catch(() => {});
@@ -74,9 +74,9 @@ self.addEventListener('fetch', (event) => {
     }))));
     return;
   }
-  // Seuls les fichiers de l'application sont gardés en copie : pas les données
-  // du serveur ni les photos / vidéos de « Vie de l'école » (qui rempliraient
-  // le téléphone), ni les lectures partielles de vidéo.
+  // Seuls les fichiers de l'application sont gardÃ©s en copie : pas les donnÃ©es
+  // du serveur ni les photos / vidÃ©os de Â« Vie de l'Ã©cole Â» (qui rempliraient
+  // le tÃ©lÃ©phone), ni les lectures partielles de vidÃ©o.
   if (new URL(event.request.url).origin !== self.location.origin || event.request.headers.has('range')) return;
   event.respondWith(
     fetch(event.request)
@@ -89,14 +89,14 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Toucher une notification d'annonce : ramène l'application au premier plan
+// Toucher une notification d'annonce : ramÃ¨ne l'application au premier plan
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  // Ouvre l'application concernée (parents : parent.html ; enseignants : index.html)
+  // Ouvre l'application concernÃ©e (parents : parent.html ; enseignants : index.html)
   const cible = (event.notification.data && event.notification.data.url) || './parent.html';
   const page = cible.replace('./', '/');
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
-    // Application de l'école : toute fenêtre qui n'est ni l'application parents ni portier
+    // Application de l'Ã©cole : toute fenÃªtre qui n'est ni l'application parents ni portier
     const estEcole = (u) => !u.includes('/parent.html') && !u.includes('/portier.html');
     const ouverte = fenetres.find((f) => (page === '/index.html' ? estEcole(f.url) : f.url.includes(page)));
     if (ouverte) return ouverte.focus();
@@ -104,12 +104,12 @@ self.addEventListener('notificationclick', (event) => {
   }));
 });
 
-// Notification push reçue (même application fermée) : on l'affiche
+// Notification push reÃ§ue (mÃªme application fermÃ©e) : on l'affiche
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (_e) { d = { body: event.data ? event.data.text() : '' }; }
-  // Rappel insistant (appel non fait) : reste à l'écran jusqu'à ce qu'on le touche, longue vibration, son du téléphone ;
-  // si l'application est ouverte, elle affiche aussi son écran « Appel non fait » avec un bip.
+  // Rappel insistant (appel non fait) : reste Ã  l'Ã©cran jusqu'Ã  ce qu'on le touche, longue vibration, son du tÃ©lÃ©phone ;
+  // si l'application est ouverte, elle affiche aussi son Ã©cran Â« Appel non fait Â» avec un bip.
   const insistant = !!d.insistant;
   event.waitUntil(Promise.all([
     self.registration.showNotification(d.title || 'EcoMaZ', {
