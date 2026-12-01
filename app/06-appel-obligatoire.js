@@ -215,6 +215,7 @@ function enterApp(){
   synchroniserFileAttente();
   startPollingBulles();
   demarrerPersonnesConnectees();
+  afficherMessagesConsole();
   afficherNouveautes();
   activerPush(true);
 }

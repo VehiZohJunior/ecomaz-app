@@ -51,8 +51,26 @@ Deno.serve(async (req) => {
       throw new Error("Réservé au rôle développeur");
     }
 
-    const { nomEcole, adresse, telephone, directeurNom, directeurEmail, directeurMotDePasse } =
-      await req.json();
+    const corps = await req.json();
+    // 01/12/2026 — Console « tour de contrôle » : ajouter un compte (direction, fondation,
+    // secrétariat) à une école qui existe déjà. Mêmes garanties que la création d'école.
+    if (corps && corps.mode === 'ajouter_compte') {
+      const { ecoleId, nom, email, motDePasse, role } = corps;
+      if (!ecoleId || !nom || !email || !motDePasse) throw new Error('Paramètres manquants (école, nom, email, mot de passe)');
+      if (!['direction', 'fondation', 'secretariat'].includes(role)) throw new Error('Rôle non autorisé');
+      if (String(motDePasse).length < 8) throw new Error('Le mot de passe doit contenir au moins 8 caractères');
+      const admin = createClient(supabaseUrl, serviceKey);
+      const { data: ec } = await admin.from('ecoles').select('id, nom_ecole').eq('id', ecoleId).maybeSingle();
+      if (!ec) throw new Error('École introuvable');
+      const { data: cree, error: errCree } = await admin.auth.admin.createUser({ email: String(email).trim().toLowerCase(), password: motDePasse, email_confirm: true });
+      if (errCree) throw errCree;
+      const { error: errP } = await admin.from('profiles').insert({ id: cree.user.id, ecole_id: ecoleId, role, nom_complet: String(nom).trim() });
+      if (errP) { await admin.auth.admin.deleteUser(cree.user.id); throw errP; }
+      await admin.from('journal_console_dev').insert({ action: 'ajout_compte_ecole', ecole_id: ecoleId, ecole_nom: ec.nom_ecole,
+        details: { email: String(email).trim().toLowerCase(), nom, role }, auteur_id: user.id, auteur_nom: profil.nom_complet || '' });
+      return new Response(JSON.stringify({ ok: true }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+    }
+    const { nomEcole, adresse, telephone, directeurNom, directeurEmail, directeurMotDePasse } = corps;
     if (!nomEcole || !directeurNom || !directeurEmail || !directeurMotDePasse) {
       throw new Error('Paramètres manquants (nom école, nom/email/mot de passe du directeur)');
     }

@@ -3189,3 +3189,9 @@ button.ph-connectes:hover{ background:rgba(255,255,255,.14); }
 .geo-ok a, .geo-alerte a{ font-weight:700; }
 .pt-aide-loc{ text-align:left; margin:10px 0 0; padding-left:20px; line-height:1.5; }
 .pt-aide-loc li{ margin-bottom:6px; }
+
+/* Messages de l'équipe EcoMaZ à la direction (app/23o) */
+.mc-liste{ display:flex; flex-direction:column; gap:12px; }
+.mc-message{ border-left:4px solid var(--primary); padding:6px 12px; background:var(--surface-2); border-radius:10px; }
+.mc-message h3{ margin:4px 0 6px; font-size:17px; }
+.mc-message p{ margin:0 0 6px; line-height:1.5; }

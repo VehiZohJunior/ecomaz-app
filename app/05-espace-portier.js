@@ -153,6 +153,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.01-9', nouveautes: {
+    commun: [],
+    parent: [], portier: [],
+    personnel: [ '📣 Direction : les messages de l’équipe EcoMaZ s’affichent à l’ouverture de l’application, jusqu’à « J’ai lu ».' ],
+  } },
   { version: '2026.12.01-8', nouveautes: {
     commun: [],
     parent: [], portier: [],

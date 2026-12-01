@@ -6161,3 +6161,209 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function photos_profils_de(uuid[]) from public, anon;
 grant execute on function photos_profils_de(uuid[]) to authenticated;
+
+-- =====================================================================
+-- 140. CONSOLE DÉVELOPPEUR « TOUR DE CONTRÔLE » (2026-12-01)
+-- Demande du fondateur : ConsoDevEcoMaZ pilote tout EcoMaZ (création des
+-- écoles, veille technique, abonnements, réglages à distance).
+-- Principe gardé : la console ne lit AUCUNE donnée personnelle d'élève, de
+-- note ou de comptabilité ; seulement des comptes (chiffres), l'état
+-- technique et les réglages. Tout est réservé au rôle « developpeur » et
+-- chaque réglage modifié est inscrit au journal d'audit de la console.
+-- =====================================================================
+
+-- ---------- Abonnements (installation 200 000 F, maintenance 50 000 F / an) ----------
+create table if not exists abonnements_ecoles (
+  ecole_id uuid primary key references ecoles(id) on delete cascade,
+  date_installation date,
+  montant_installation integer not null default 200000 check (montant_installation >= 0),
+  maintenance_annuelle integer not null default 50000 check (maintenance_annuelle >= 0),
+  echeance_maintenance date,
+  note text not null default '' check (char_length(note) <= 500),
+  updated_at timestamptz not null default now()
+);
+alter table abonnements_ecoles enable row level security;
+drop policy if exists "abonnements developpeur" on abonnements_ecoles;
+create policy "abonnements developpeur" on abonnements_ecoles for all using (est_developpeur()) with check (est_developpeur());
+
+create table if not exists paiements_abonnement (
+  id uuid primary key default gen_random_uuid(),
+  ecole_id uuid not null references ecoles(id) on delete cascade,
+  objet text not null check (objet in ('installation','maintenance','autre')),
+  montant integer not null check (montant > 0),
+  date_paiement date not null default current_date,
+  mode text not null default '' check (char_length(mode) <= 40),
+  note text not null default '' check (char_length(note) <= 300),
+  nouvelle_echeance date,
+  auteur_id uuid references auth.users(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists paiements_abonnement_idx on paiements_abonnement(ecole_id, date_paiement desc);
+alter table paiements_abonnement enable row level security;
+drop policy if exists "paiements abonnement developpeur" on paiements_abonnement;
+create policy "paiements abonnement developpeur" on paiements_abonnement for all using (est_developpeur()) with check (est_developpeur());
+
+-- ---------- Messages de la console à la direction d'une école ----------
+create table if not exists messages_console (
+  id uuid primary key default gen_random_uuid(),
+  ecole_id uuid not null references ecoles(id) on delete cascade,
+  titre text not null check (char_length(btrim(titre)) between 3 and 120),
+  texte text not null check (char_length(btrim(texte)) between 3 and 1500),
+  created_at timestamptz not null default now(),
+  lu_le timestamptz,
+  lu_par uuid references auth.users(id) on delete set null
+);
+create index if not exists messages_console_idx on messages_console(ecole_id, created_at desc);
+alter table messages_console enable row level security;
+drop policy if exists "messages console developpeur" on messages_console;
+create policy "messages console developpeur" on messages_console for all using (est_developpeur()) with check (est_developpeur());
+drop policy if exists "messages console lecture direction" on messages_console;
+create policy "messages console lecture direction" on messages_console for select using (ecole_id = mon_ecole_id() and coalesce(est_admin(), false));
+
+create or replace function marquer_message_console_lu(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not coalesce(est_admin(), false) then raise exception 'Accès refusé'; end if;
+  update messages_console set lu_le = now(), lu_par = auth.uid() where id = p_id and ecole_id = mon_ecole_id() and lu_le is null;
+end $$;
+revoke all on function marquer_message_console_lu(uuid) from public, anon;
+grant execute on function marquer_message_console_lu(uuid) to authenticated;
+
+-- ---------- Tour de contrôle : tout, en direct, pour chaque école (des chiffres seulement) ----------
+create or replace function tour_controle() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not est_developpeur() then raise exception 'Réservé au rôle développeur'; end if;
+  return coalesce((select jsonb_agg(x order by x->>'nom') from (
+    select jsonb_build_object(
+      'id', e.id, 'nom', e.nom_ecole, 'actif', e.actif is not false, 'demo', coalesce(e.est_demo, false),
+      'eleves', (select count(*) from eleves el where el.ecole_id = e.id and el.statut = 'Actif'),
+      'eleves_relies', (select count(distinct pe.eleve_id) from parents_eleves pe join eleves el on el.id = pe.eleve_id where pe.ecole_id = e.id and el.statut = 'Actif'),
+      'comptes_parents', (select count(*) from profiles p where p.ecole_id = e.id and p.role::text = 'parent'),
+      'parents_en_ligne', (select count(*) from profiles p join presence_personnel pp on pp.user_id = p.id where p.ecole_id = e.id and p.role::text = 'parent' and pp.vu_le > now() - interval '2 minutes'),
+      'parents_aujourdhui', (select count(*) from profiles p join presence_personnel pp on pp.user_id = p.id where p.ecole_id = e.id and p.role::text = 'parent' and pp.vu_le::date = current_date),
+      'personnel_en_ligne', (select count(*) from profiles p join presence_personnel pp on pp.user_id = p.id where p.ecole_id = e.id and p.role::text in ('direction','fondation','secretariat','enseignant','portier') and pp.vu_le > now() - interval '2 minutes'),
+      'personnel_aujourdhui', (select count(*) from profiles p join presence_personnel pp on pp.user_id = p.id where p.ecole_id = e.id and p.role::text in ('direction','fondation','secretariat','enseignant','portier') and pp.vu_le::date = current_date),
+      'comptes_personnel', (select count(*) from profiles p where p.ecole_id = e.id and p.role::text in ('direction','fondation','secretariat','enseignant','portier')),
+      'classes', (select count(*) from classes c where c.ecole_id = e.id and exists (select 1 from eleves el where el.classe_id = c.id and el.statut = 'Actif')),
+      'classes_appel', (select count(distinct pr.classe_id) from presences_eleves pr where pr.ecole_id = e.id and pr.date = current_date),
+      'pointages', (select count(*) from presences_enseignants pe2 where pe2.ecole_id = e.id and pe2.date = current_date and pe2.statut in ('Présent','Retard')),
+      'refus_pointage', (select count(*) from alertes_pointage a where a.ecole_id = e.id and a.date = current_date),
+      'paiements', (select count(*) from paiements_scolarite ps where ps.ecole_id = e.id and ps.date = current_date),
+      'demandes_attente', (select count(*) from demandes_acces d where d.ecole_id = e.id and d.statut = 'en_attente'),
+      'demandes_anciennes', (select count(*) from demandes_acces d where d.ecole_id = e.id and d.statut = 'en_attente' and d.created_at < now() - interval '2 days'),
+      'erreurs_24h', (select count(*) from erreurs_client ec where ec.ecole_id = e.id and ec.created_at > now() - interval '24 hours'),
+      'derniere_connexion', (select max(pp.vu_le) from profiles p join presence_personnel pp on pp.user_id = p.id where p.ecole_id = e.id),
+      'zone_gps', e.geofence_latitude is not null and e.geofence_longitude is not null,
+      'taches_actif', coalesce((select r.actif from reglages_taches r where r.ecole_id = e.id), false),
+      'jour_classe', tache_jour_classe(e.id, current_date),
+      'echeance', (select a.echeance_maintenance from abonnements_ecoles a where a.ecole_id = e.id),
+      'installation_payee', exists (select 1 from paiements_abonnement pa where pa.ecole_id = e.id and pa.objet = 'installation'),
+      'messages_non_lus', (select count(*) from messages_console m where m.ecole_id = e.id and m.lu_le is null)
+    ) as x from ecoles e) s), '[]'::jsonb);
+end $$;
+revoke all on function tour_controle() from public, anon;
+grant execute on function tour_controle() to authenticated;
+
+-- ---------- Veille technique : le robot, les tâches planifiées, les refus, les erreurs ----------
+create or replace function veille_technique() returns jsonb
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare v jsonb := '{}'::jsonb;
+begin
+  if not est_developpeur() then raise exception 'Réservé au rôle développeur'; end if;
+  -- Le robot (fonction annoncer-horaires appelée chaque minute) : réponses gardées quelques heures par pg_net
+  begin
+    v := v || jsonb_build_object('robot', (select jsonb_build_object(
+      'derniere', max(r.created),
+      'appels_1h', count(*) filter (where r.created > now() - interval '1 hour'),
+      'ok_1h', count(*) filter (where r.created > now() - interval '1 hour' and r.status_code = 200 and coalesce(r.content, '') like '%"ok":true%'),
+      'echecs', coalesce((select jsonb_agg(jsonb_build_object('quand', z.created, 'statut', z.status_code, 'detail', left(coalesce(z.error_msg, z.content, ''), 220)) order by z.created desc)
+        from (select * from net._http_response r2 where r2.created > now() - interval '6 hours'
+              and (r2.status_code is distinct from 200 or coalesce(r2.content, '') not like '%"ok":true%' or coalesce(r2.content, '') like '%"erreurs":["%')
+              order by r2.created desc limit 12) z), '[]'::jsonb),
+      'envois_6h', coalesce((select sum(nullif(substring(r3.content from '"nbEnvoyees":(\d+)'), '')::int) from net._http_response r3 where r3.created > now() - interval '6 hours'), 0)
+    ) from net._http_response r));
+  exception when others then v := v || jsonb_build_object('robot', jsonb_build_object('indisponible', sqlerrm));
+  end;
+  -- Les tâches planifiées (pg_cron) et leurs échecs sur 24 h
+  begin
+    v := v || jsonb_build_object('cron', coalesce((select jsonb_agg(jsonb_build_object('nom', j.jobname, 'planning', j.schedule, 'actif', j.active,
+        'derniere', (select max(d.start_time) from cron.job_run_details d where d.jobid = j.jobid),
+        'echecs_24h', (select count(*) from cron.job_run_details d where d.jobid = j.jobid and d.status = 'failed' and d.start_time > now() - interval '24 hours'),
+        'dernier_echec', (select left(d.return_message, 200) from cron.job_run_details d where d.jobid = j.jobid and d.status = 'failed' order by d.start_time desc limit 1)))
+      from cron.job j), '[]'::jsonb));
+  exception when others then v := v || jsonb_build_object('cron', '[]'::jsonb);
+  end;
+  -- Refus de pointage (7 jours) par école et par cause
+  v := v || jsonb_build_object('refus_pointage', coalesce((select jsonb_agg(jsonb_build_object('ecole', s.nom, 'ecole_id', s.ecole_id, 'localisation', s.loc, 'hors_zone', s.hors, 'imprecis', s.impr, 'autres', s.autres, 'total', s.total) order by s.total desc)
+    from (select a.ecole_id, e.nom_ecole as nom,
+      count(*) filter (where a.raison like 'Localisation%') as loc, count(*) filter (where a.raison like 'Hors%') as hors,
+      count(*) filter (where a.raison like 'Position%') as impr,
+      count(*) filter (where a.raison not like 'Localisation%' and a.raison not like 'Hors%' and a.raison not like 'Position%') as autres, count(*) as total
+      from alertes_pointage a join ecoles e on e.id = a.ecole_id where a.date > current_date - 7 group by 1, 2) s), '[]'::jsonb));
+  -- Erreurs des utilisateurs, téléphones abonnés aux notifications, bilans du soir
+  v := v || jsonb_build_object(
+    'erreurs_24h', (select count(*) from erreurs_client where created_at > now() - interval '24 hours'),
+    'erreurs_7j', (select count(*) from erreurs_client where created_at > now() - interval '7 days'),
+    'telephones_notifies', (select count(*) from push_abonnements),
+    'bilans_taches_hier', (select count(*) from bilans_taches where date = current_date - 1),
+    'bilans_taches_auj', (select count(*) from bilans_taches where date = current_date),
+    'taille_base', (select pg_size_pretty(pg_database_size(current_database()))));
+  return v;
+end $$;
+revoke all on function veille_technique() from public, anon;
+grant execute on function veille_technique() to authenticated;
+
+-- ---------- Réglages à distance d'une école ----------
+create or replace function console_reglages_ecole(p_ecole uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not est_developpeur() then raise exception 'Réservé au rôle développeur'; end if;
+  return (select jsonb_build_object('id', e.id, 'nom', e.nom_ecole, 'telephone', e.telephone,
+      'geofence_latitude', e.geofence_latitude, 'geofence_longitude', e.geofence_longitude, 'geofence_rayon_metres', e.geofence_rayon_metres,
+      'scolarite_visible_parents', e.scolarite_visible_parents, 'notes_continues_parents', e.notes_continues_parents,
+      'taches_actif', coalesce(r.actif, false), 'taches_heure', to_char(coalesce(r.heure_bilan, '18:30'::time), 'HH24:MI'),
+      'comptes', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'nom', coalesce(nullif(p.nom_complet, ''), 'Sans nom'), 'role', p.role::text,
+            'email', u.email, 'derniere_connexion', greatest(u.last_sign_in_at, pp.vu_le)) order by array_position(array['direction','fondation','secretariat','enseignant','portier'], p.role::text), p.nom_complet)
+          from profiles p left join auth.users u on u.id = p.id left join presence_personnel pp on pp.user_id = p.id
+          where p.ecole_id = e.id and p.role::text in ('direction','fondation','secretariat','enseignant','portier')), '[]'::jsonb),
+      'nb_parents', (select count(*) from profiles p where p.ecole_id = e.id and p.role::text = 'parent'),
+      'messages', coalesce((select jsonb_agg(jsonb_build_object('titre', m.titre, 'texte', m.texte, 'envoye', m.created_at, 'lu', m.lu_le) order by m.created_at desc)
+          from (select * from messages_console m where m.ecole_id = e.id order by created_at desc limit 10) m), '[]'::jsonb))
+    from ecoles e left join reglages_taches r on r.ecole_id = e.id where e.id = p_ecole);
+end $$;
+revoke all on function console_reglages_ecole(uuid) from public, anon;
+grant execute on function console_reglages_ecole(uuid) to authenticated;
+
+create or replace function console_regler_ecole(p_ecole uuid, p jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_nom text; v_auteur text;
+begin
+  if not est_developpeur() then raise exception 'Réservé au rôle développeur'; end if;
+  select nom_ecole into v_nom from ecoles where id = p_ecole;
+  if v_nom is null then raise exception 'École introuvable'; end if;
+  if p ? 'geofence_rayon_metres' and ((p->>'geofence_rayon_metres')::int not between 10 and 2000) then raise exception 'Rayon entre 10 et 2000 m'; end if;
+  if p ? 'geofence_latitude' and ((p->>'geofence_latitude')::float8 not between -90 and 90) then raise exception 'Latitude invalide'; end if;
+  if p ? 'geofence_longitude' and ((p->>'geofence_longitude')::float8 not between -180 and 180) then raise exception 'Longitude invalide'; end if;
+  update ecoles set
+    geofence_latitude = case when p ? 'geofence_latitude' then (p->>'geofence_latitude')::float8 else geofence_latitude end,
+    geofence_longitude = case when p ? 'geofence_longitude' then (p->>'geofence_longitude')::float8 else geofence_longitude end,
+    geofence_rayon_metres = case when p ? 'geofence_rayon_metres' then (p->>'geofence_rayon_metres')::int else geofence_rayon_metres end,
+    scolarite_visible_parents = case when p ? 'scolarite_visible_parents' then (p->>'scolarite_visible_parents')::boolean else scolarite_visible_parents end,
+    notes_continues_parents = case when p ? 'notes_continues_parents' then (p->>'notes_continues_parents')::boolean else notes_continues_parents end
+  where id = p_ecole;
+  if p ? 'taches_actif' or p ? 'taches_heure' then
+    insert into reglages_taches (ecole_id, actif, heure_bilan, actif_depuis)
+    values (p_ecole, coalesce((p->>'taches_actif')::boolean, false), coalesce((p->>'taches_heure')::time, '18:30'), current_date)
+    on conflict (ecole_id) do update set
+      actif = coalesce((p->>'taches_actif')::boolean, reglages_taches.actif),
+      heure_bilan = coalesce((p->>'taches_heure')::time, reglages_taches.heure_bilan),
+      actif_depuis = case when coalesce((p->>'taches_actif')::boolean, false) and not reglages_taches.actif then current_date else reglages_taches.actif_depuis end,
+      updated_at = now();
+  end if;
+  select nom_complet into v_auteur from profiles where id = auth.uid();
+  insert into journal_console_dev (action, ecole_id, ecole_nom, details, auteur_id, auteur_nom)
+  values ('reglage_a_distance', p_ecole, v_nom, p, auth.uid(), coalesce(v_auteur, ''));
+end $$;
+revoke all on function console_regler_ecole(uuid, jsonb) from public, anon;
+grant execute on function console_regler_ecole(uuid, jsonb) to authenticated;
