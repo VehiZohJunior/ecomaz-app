@@ -153,6 +153,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.02-1', nouveautes: {
+    commun: [],
+    parent: [ '👪 Inscription plus simple : choisissez la classe de votre enfant, puis touchez son prénom. L’école valide ensuite votre accès.' ],
+    portier: [], personnel: [],
+  } },
   { version: '2026.12.01-9', nouveautes: {
     commun: [],
     parent: [], portier: [],

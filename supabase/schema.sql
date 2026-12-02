@@ -6367,3 +6367,32 @@ begin
 end $$;
 revoke all on function console_regler_ecole(uuid, jsonb) from public, anon;
 grant execute on function console_regler_ecole(uuid, jsonb) to authenticated;
+
+-- =====================================================================
+-- 141. INSCRIPTION PARENT : CHOISIR LA CLASSE PUIS SON ENFANT (2026-12-02)
+-- Demande du fondateur : avec le lien unique envoyé dans le groupe WhatsApp,
+-- le parent choisit la classe puis le nom de son enfant. Choix du fondateur
+-- pour protéger les élèves : la liste montre seulement le PRÉNOM et l'INITIALE
+-- du nom (« Koffi K. »), jamais le nom complet. L'école valide toujours
+-- chaque inscription avant que le parent voie quoi que ce soit.
+-- Limite : 30 listes de classe par heure et par compte (contre l'aspiration).
+-- =====================================================================
+create or replace function eleves_classe_demande(p_ecole uuid, p_classe text)
+returns table (id uuid, libelle text)
+language plpgsql volatile security definer set search_path = public as $$
+declare n int;
+begin
+  if auth.uid() is null then raise exception 'Non authentifié'; end if;
+  if not coalesce(est_perso_admin(), false) then
+    select count(*) into n from recherches_demande r where r.user_id = auth.uid() and r.created_at > now() - interval '1 hour';
+    if n >= 30 then raise exception 'Trop de recherches : réessayez dans une heure, ou demandez l’aide de l’école.'; end if;
+    insert into recherches_demande (user_id, ecole_id) values (auth.uid(), p_ecole);
+  end if;
+  return query
+    select e.id, initcap(split_part(btrim(e.prenom), ' ', 1)) || ' ' || upper(left(btrim(e.nom), 1)) || '.'
+    from eleves e join ecoles ec on ec.id = e.ecole_id and ec.actif
+    where e.ecole_id = p_ecole and e.classe_id = p_classe and e.statut = 'Actif'
+    order by e.prenom, e.nom;
+end $$;
+revoke all on function eleves_classe_demande(uuid, text) from public, anon;
+grant execute on function eleves_classe_demande(uuid, text) to authenticated;

@@ -1374,7 +1374,8 @@ async function showDemandeAcces(){
   const nomDefaut = (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || '';
   const parent = fixe === 'parent', enseignant = fixe === 'enseignant';
   window.__enfantsChoisis = new Map();
-  let classesHtml = '';
+  let classesHtml = '', classesParent = [];
+  if(parent){ const { data: cl } = await sb.rpc('classes_demande', { p_ecole: ecoleId }); classesParent = cl || []; }
   if(enseignant){
     const { data: classes } = await sb.rpc('classes_demande', { p_ecole: ecoleId });
     classesHtml = (classes || []).map(c => `<label class="enrol-choix"><input type="checkbox" class="demClasse" value="${escapeHtml(c.id)}"> ${escapeHtml(c.nom)}</label>`).join('') || '<div class="hint">Aucune classe n’est encore créée par l’école.</div>';
@@ -1391,7 +1392,11 @@ async function showDemandeAcces(){
       ${enseignant ? `<div class="field" style="text-align:left;margin-bottom:10px;"><label>Votre numéro WhatsApp</label><input type="tel" id="demTel" required placeholder="07 00 00 00 00"></div>
         <div class="field" style="text-align:left;"><label>Cochez la ou les classes dont vous êtes l’enseignant(e)</label><div class="enrol-liste">${classesHtml}</div></div>` : ''}
       ${parent ? `<div class="field" style="text-align:left;margin-bottom:10px;"><label>Votre numéro WhatsApp</label><input type="tel" id="demTel" required placeholder="07 00 00 00 00" oninput="if(this.value.replace(/\D/g, '').length >= 10) rechercherEnfantDemande(document.getElementById('demRecherche')?.value || '')"><div class="hint" style="margin:4px 0 0;">Celui que vous avez donné à l’école : vos enfants apparaissent tout seuls et votre demande est validée plus vite.</div></div>
-        <div class="field" style="text-align:left;"><label>Cochez votre enfant (ou vos enfants)</label>
+        ${classesParent.length ? `<div class="field" style="text-align:left;margin-bottom:10px;"><label for="demClasse">Choisissez la classe de votre enfant</label>
+          <select id="demClasse" onchange="listerClasseDemande(this.value)"><option value="">— Choisir la classe —</option>${classesParent.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.nom)}</option>`).join('')}</select>
+          <div class="enrol-liste" id="demClasseEleves"></div>
+          <div class="hint" style="margin:4px 0 0;">Touchez le prénom de votre enfant. Plusieurs enfants ? Choisissez l’autre classe et cochez-le aussi.</div></div>` : ''}
+        <div class="field" style="text-align:left;"><label>${classesParent.length ? 'Ou cherchez votre enfant par son nom' : 'Cochez votre enfant (ou vos enfants)'}</label>
           <input type="search" id="demRecherche" placeholder="Sinon : son NOM complet puis le début de son prénom (ex : KOUASSI Am)" oninput="rechercherEnfantDemande(this.value)" autocomplete="off">
           <div class="enrol-liste" id="demResultats"></div>
           <div id="demChoisis" class="enrol-choisis"></div></div>` : ''}
@@ -1415,6 +1420,18 @@ function rechercherEnfantDemande(texte){
       onchange="choisirEnfantDemande('${e.id}', this.checked, ${escapeHtml(JSON.stringify(`${e.prenom} ${e.nom} — ${e.classe || ''}`))})"> ${escapeHtml(e.prenom + ' ' + e.nom)} <span class="hint">${escapeHtml(e.classe || '')}</span></label>`).join('')
       || (texte.trim().length >= 3 ? '<div class="hint">Aucun élève trouvé : tapez le début du nom ou du prénom, sans faute.</div>' : '');
   }, 300);
+}
+// Inscription parent avec le lien du groupe WhatsApp : la classe, puis l'enfant (prénom + initiale du nom, schema.sql section 141)
+async function listerClasseDemande(classeId){
+  const zone = document.getElementById('demClasseEleves'); if(!zone) return;
+  if(!classeId){ zone.innerHTML = ''; return; }
+  zone.innerHTML = '<div class="hint">Chargement…</div>';
+  const nomClasse = document.querySelector(`#demClasse option[value="${CSS.escape(classeId)}"]`)?.textContent || '';
+  const { data, error } = await sb.rpc('eleves_classe_demande', { p_ecole: window.ECOLE_VITRINE.id, p_classe: classeId });
+  if(error){ zone.innerHTML = `<div class="hint" style="color:var(--accent-ink);">${escapeHtml(/Trop de recherches/.test(error.message) ? error.message : 'Liste impossible pour le moment : vérifiez la connexion internet.')}</div>`; return; }
+  zone.innerHTML = (data || []).map(e => `<label class="enrol-choix"><input type="checkbox" ${window.__enfantsChoisis.has(e.id) ? 'checked' : ''}
+      onchange="choisirEnfantDemande('${e.id}', this.checked, ${escapeHtml(JSON.stringify(`${e.libelle} — ${nomClasse}`))})"> ${escapeHtml(e.libelle)}</label>`).join('')
+    || '<div class="hint">Aucun élève dans cette classe pour le moment.</div>';
 }
 function choisirEnfantDemande(id, coche, libelle){
   if(coche) window.__enfantsChoisis.set(id, libelle); else window.__enfantsChoisis.delete(id);
@@ -3000,6 +3017,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.02-1', nouveautes: {
+    commun: [],
+    parent: [ '👪 Inscription plus simple : choisissez la classe de votre enfant, puis touchez son prénom. L’école valide ensuite votre accès.' ],
+    portier: [], personnel: [],
+  } },
   { version: '2026.12.01-9', nouveautes: {
     commun: [],
     parent: [], portier: [],
