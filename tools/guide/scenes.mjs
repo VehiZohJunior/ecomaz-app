@@ -206,7 +206,19 @@ export const SCENES = {
     intro: 'EcoMaZ pour les parents : suivre votre enfant à l’école, en moins de 2 minutes.',
     fin: { sous: 'Touchez « Écrire à l’école » : le secrétariat vous répond dans l’application.', voix: 'Une question ? Touchez Écrire à l’école : le secrétariat vous répond dans l’application. Bonne journée avec EcoMaZ !' },
     scenes: [
-      { nom: 'accueil', titre: 'Votre accueil', avant: pv(`navParent('accueil')`), attente: 2200,
+      { nom: 'inscription', titre: 'S’inscrire avec le lien de l’école', avant: `(async () => { if (typeof closeModal === 'function') closeModal();
+          window.ECOLE_VITRINE = { id: DB.meta.id || (window.ECOMAZ_DEMO_DONNEES.ecoles[0] || {}).id, nom_ecole: DB.meta.nomEcole };
+          utilisateurAuthCourant = async () => ({ id: 'guide-nouveau-parent', email: 'parent@exemple.ci', user_metadata: { full_name: 'Ange Kouassi' } });
+          document.getElementById('parentNav')?.remove(); document.body.classList.remove('has-parent-nav');
+          await showDemandeAcces(); await new Promise(r => setTimeout(r, 400));
+          document.querySelector('input[name=demCiv][value=M]')?.click();
+          const t = document.getElementById('demTel'); if (t) t.value = '07 00 00 00 00';
+          const s = document.getElementById('demClasse'); if (s && s.options.length > 4) { s.value = s.options[4].value; await listerClasseDemande(s.value); await new Promise(r => setTimeout(r, 300));
+            const c = document.querySelector('#demClasseEleves input'); if (c) { c.checked = true; c.dispatchEvent(new Event('change')); } }
+          s?.scrollIntoView({ block: 'center' }); })()`, attente: 1800,
+        voix: 'Pour vous inscrire, ouvrez le lien de l’école et touchez Continuer avec Google. Choisissez Papa ou Maman, la classe de votre enfant, puis touchez son prénom. L’école valide ensuite votre accès.',
+        etapes: ['Ouvrez le lien de l’école (reçu dans le groupe WhatsApp des parents) dans Chrome, puis « Continuer avec Google ».', 'Choisissez Papa ou Maman, écrivez votre nom et votre numéro WhatsApp.', 'Choisissez la classe de votre enfant, puis touchez son prénom (la liste montre le prénom et l’initiale du nom). Plusieurs enfants : choisissez l’autre classe et cochez-le aussi.', '« Envoyer ma demande » : l’école valide, puis vous suivez votre enfant. Papa et Maman s’inscrivent chacun avec sa propre adresse Gmail.'] },
+      { nom: 'accueil', titre: 'Votre accueil', page: 'parent.html', avant: pv(`navParent('accueil')`), attente: 2200,
         voix: 'Votre accueil montre la journée de votre enfant : s’il est à l’école, ce qui reste à payer, et les actions rapides.',
         etapes: ['Ouvrez l’application des parents de l’école.', 'Sous « Bonjour », chaque enfant et son état du jour : « À l’école », « Absent(e) » ou « Appel pas encore fait ».', 'Les petites cartes donnent la présence du jour et le reste à payer (touchez l’œil pour le cacher ou l’afficher).', 'Boutons rapides : Payer, Signaler une absence, Écrire à l’école.'] },
       { nom: 'photo-profil', titre: 'Votre photo de profil', avant: `(async () => { ${pv(`navParent('accueil')`)}; await new Promise(r => setTimeout(r, 500)); ouvrirMaPhoto();

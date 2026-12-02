@@ -280,6 +280,11 @@
     ecole_a_des_versements: () => true, usage_remplissage_mois: () => 0,
     compter_applaudissements: () => 0, apercu_invitation_parent: () => null,
     creer_invitation_parent: () => 'DEMO-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+    // Inscription parent : classes, puis élèves en prénom + initiale (schema.sql section 141)
+    classes_demande: () => (T.classes || []).map(c => ({ id: c.id, nom: c.nom })),
+    eleves_classe_demande: (a) => (T.eleves || []).filter(e => e.classe_id === (a && a.p_classe) && e.statut === 'Actif')
+      .map(e => ({ id: e.id, libelle: String(e.prenom || '').split(' ')[0] + ' ' + String(e.nom || '?').charAt(0).toUpperCase() + '.' }))
+      .sort((x, y) => x.libelle.localeCompare(y.libelle)),
     // Personnes connectées vues par un parent (schema.sql section 139)
     connectes_pour_parent: () => { const moi = profilCourant(); if(!moi || moi.role !== 'parent') return null;
       const classes = (T.parents_eleves || []).filter(l => l.parent_profile_id === moi.id).map(l => ((T.eleves || []).find(e => e.id === l.eleve_id) || {}).classe_id).filter(Boolean);

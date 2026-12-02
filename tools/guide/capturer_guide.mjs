@@ -17,11 +17,13 @@ import { SCENES } from './scenes.mjs';
 const ICI = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(ICI, '..', 'captures', 'package.json'));
 const { chromium } = require('playwright-core');
+// Edge d'abord ; s'il refuse de démarrer (mise à jour en attente), Chrome
+const lancerNavigateur = async (o) => { try { return await chromium.launch({ ...o, channel: 'msedge' }); } catch (_e) { return chromium.launch({ ...o, channel: 'chrome' }); } };
 const BASE = 'http://localhost:5191/';
 const roles = (process.argv[2] || Object.keys(SCENES).join(',')).split(',');
 const attendre = ms => new Promise(r => setTimeout(r, ms));
 
-const navigateur = await chromium.launch({ channel: 'msedge' });
+const navigateur = await lancerNavigateur({ });
 for (const role of roles) {
   const def = SCENES[role];
   const dossier = join(ICI, 'captures', role);

@@ -20,6 +20,8 @@ import { SCENES } from './scenes.mjs';
 const ICI = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(ICI, '..', 'captures', 'package.json'));
 const { chromium } = require('playwright-core');
+// Edge d'abord ; s'il refuse de démarrer (mise à jour en attente), Chrome
+const lancerNavigateur = async (o) => { try { return await chromium.launch({ ...o, channel: 'msedge' }); } catch (_e) { return chromium.launch({ ...o, channel: 'chrome' }); } };
 const roles = (process.argv[2] || Object.keys(SCENES).join(',')).split(',');
 const SORTIE = process.argv[3] || join(ICI, 'videos');
 mkdirSync(SORTIE, { recursive: true });
@@ -27,7 +29,7 @@ mkdirSync(SORTIE, { recursive: true });
 // Prononciation de la voix de synthèse (le texte affiché, lui, reste inchangé)
 const dire = t => t.replace(/EcoMaZ/g, 'Écomaze').replace(/↔/g, ' et ').replace(/ — /g, ', ').replace(/’/g, "'");
 
-const navigateur = await chromium.launch({ channel: 'msedge', args: ['--autoplay-policy=no-user-gesture-required'] });
+const navigateur = await lancerNavigateur({ args: ['--autoplay-policy=no-user-gesture-required'] });
 for (const role of roles) {
   const def = SCENES[role];
   const dossierVoix = join(ICI, 'voix', role);

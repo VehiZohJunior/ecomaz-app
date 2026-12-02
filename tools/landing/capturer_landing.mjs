@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 const ICI = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(ICI, '..', 'captures', 'package.json'));
 const { chromium } = require('playwright-core');
+// Edge d'abord ; s'il refuse de démarrer (mise à jour en attente), Chrome
+const lancerNavigateur = async (o) => { try { return await chromium.launch({ ...o, channel: 'msedge' }); } catch (_e) { return chromium.launch({ ...o, channel: 'chrome' }); } };
 const BASE = 'http://localhost:5191/';
 const attendre = ms => new Promise(r => setTimeout(r, ms));
 const vue = v => `(() => { document.querySelector('#sidebar')?.classList.remove('open'); if (typeof closeModal === 'function') closeModal(); if (typeof pcBasculer === 'function') pcBasculer(false); go('${v}'); window.scrollTo(0, 0); })()`;
@@ -22,7 +24,7 @@ const PLANS = [
   { id: 'demo-portier', page: 'portier.html', ecrans: [ ['portier', 'window.scrollTo(0,0)', 1500] ] },
 ];
 mkdirSync(join(ICI, 'captures'), { recursive: true });
-const nav = await chromium.launch({ channel: 'msedge' });
+const nav = await lancerNavigateur({ });
 for (const p of PLANS) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, bypassCSP: true, colorScheme: 'light', locale: 'fr-FR',
     userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', serviceWorkers: 'block' });

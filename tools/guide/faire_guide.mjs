@@ -16,6 +16,8 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 const RACINE = join(ICI, '..', '..');
 const require = createRequire(join(ICI, '..', 'captures', 'package.json'));
 const { chromium } = require('playwright-core');
+// Edge d'abord ; s'il refuse de démarrer (mise à jour en attente), Chrome
+const lancerNavigateur = async (o) => { try { return await chromium.launch({ ...o, channel: 'msedge' }); } catch (_e) { return chromium.launch({ ...o, channel: 'chrome' }); } };
 const SORTIE = join(RACINE, 'docs', 'guide-utilisation');
 mkdirSync(SORTIE, { recursive: true });
 const SITE = 'https://vehizohjunior.github.io/ecomaz-app/docs/guide-utilisation/';
@@ -32,7 +34,7 @@ const POUR_TOUS = [
   ['Petits secrets', ['🔍 La loupe en haut retrouve un élève ou une page en quelques lettres.', '<b>Aa</b> agrandit le texte.', 'Sans internet ? Continuez : vos saisies partent dès que la connexion revient.', 'Pour quitter : <b>Déconnexion</b> en bas du menu. Après 10 minutes sans rien toucher, l’application se verrouille.']],
 ];
 
-const navigateur = await chromium.launch({ channel: 'msedge' });
+const navigateur = await lancerNavigateur({ });
 for (const role of roles) {
   const def = SCENES[role];
   const video = SITE + `EcoMaZ-video-${role}.mp4`;

@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url';
 const ICI = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(ICI, '..', 'captures', 'package.json'));
 const { chromium } = require('playwright-core');
+// Edge d'abord ; s'il refuse de démarrer (mise à jour en attente), Chrome
+const lancerNavigateur = async (o) => { try { return await chromium.launch({ ...o, channel: 'msedge' }); } catch (_e) { return chromium.launch({ ...o, channel: 'chrome' }); } };
 const SORTIE = process.argv[2] || '.';
 const attendre = ms => new Promise(r => setTimeout(r, ms));
-const nav = await chromium.launch({ channel: 'msedge' });
+const nav = await lancerNavigateur({ });
 const cas = [
   ['parent-ordi', 'demo-parent', 1280, 860, false],
   ['parent-tel', 'demo-parent', 390, 844, true],
