@@ -454,7 +454,7 @@ function renderLoginGate(step, error, loading){
         <button type="button" class="btn secondary" style="width:100%;" onclick="handleGoogleLogin()">🔵 Continuer avec Google</button>
         <div class="sub" style="margin-top:6px;font-size:var(--fs-xs);">Première fois ? Connectez-vous avec Google : l'école validera votre accès.</div>` : ''}
       ${fixe ? `<button type="button" class="btn btn-install-pwa btn-telecharger" style="${appliInstallee() ? 'display:none;' : ''}width:100%;margin-top:10px;">📲 Télécharger l’application</button>${iosHint}` : ''}
-      <div class="login-legal"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="conditions.html" target="_blank" rel="noopener">Conditions d’utilisation</a></div>
+      <div class="login-legal"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="conditions.html" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="credits-photos.html" target="_blank" rel="noopener">Crédits des photos</a></div>
     </div>`;
 }
 // Démarrage : écran de chargement et écran d'erreur réseau (sans déconnecter)

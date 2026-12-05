@@ -28,11 +28,13 @@ for n in os.listdir(SORTIE):
     shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 
 # 2. Fichiers de l'application
-PAGES = ['index.html', 'enseignant.html', 'parent.html', 'portier.html', 'conditions.html', 'confidentialite.html', 'preinscription.html', 'pointage-gps.html', 'affichage.html', '404.html']
+PAGES = ['index.html', 'enseignant.html', 'parent.html', 'portier.html', 'conditions.html', 'confidentialite.html', 'credits-photos.html', 'preinscription.html', 'pointage-gps.html', 'affichage.html', '404.html']
 AUTRES = [f for f in os.listdir(RACINE) if os.path.isfile(os.path.join(RACINE, f)) and (
     f.endswith(('.css', '.png', '.svg')) or f.endswith('.min.js') or f in ('i18n.js', 'manifest.json', 'theme.js'))]
 for f in AUTRES:
     shutil.copy2(os.path.join(RACINE, f), os.path.join(SORTIE, f))
+# Photos de fond des écrans (paysages libres, credits-photos.html)
+shutil.copytree(os.path.join(RACINE, 'images'), os.path.join(SORTIE, 'images'))
 
 SCRIPT_SUPABASE = re.compile(r'<script src="https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js@[^"]+"[^>]*></script>\s*')
 for f in PAGES:

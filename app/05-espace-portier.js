@@ -153,6 +153,10 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.05-1', nouveautes: {
+    commun: [ '🌅 De belles photos de Côte d’Ivoire en fond des écrans d’accueil et de connexion, qui bougent doucement. Les écrans de saisie (appel, notes, comptabilité…) restent sobres pour bien lire.' ],
+    parent: [], portier: [], personnel: [],
+  } },
   { version: '2026.12.02-1', nouveautes: {
     commun: [],
     parent: [ '👪 Inscription plus simple : choisissez la classe de votre enfant, puis touchez son prénom. L’école valide ensuite votre accès.' ],
