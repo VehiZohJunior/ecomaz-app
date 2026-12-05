@@ -679,12 +679,23 @@ function renderParentDashboard(){
   }
   const prenomParent = apercuParentDirection() ? '' : (session.nomComplet||'').trim().split(/\s+/)[0] || '';
   const plusieurs = mesEnfants.length > 1;
+  const ouvert = !!ui.confidentielOuvert;
   return `<div class="view active parent-accueil">
-    ${appliInstallee() ? '' : `<button type="button" class="btn btn-install-pwa btn-telecharger btn-telecharger-parent">📲 Télécharger l’application sur mon téléphone</button>`}
-    ${renderHerosParent(mesEnfants)}
-    ${renderQuestionAppel() ? `<div class="em-rise" style="--i:1">${renderQuestionAppel()}</div>` : ''}
+    ${renderBandeDefilanteParent()}
+    ${barreRubriques([
+      rubrique('p-menu', 'Menu cantine', 'Menu de la cantine', 'shopping-bag', `<div id="secMenu">${renderMenuParent()}</div>`),
+      rubrique('p-agenda', 'Agenda', 'Agenda de l’école', 'calendar-days', `<div id="secAgenda">${renderAgendaParent()}</div>`),
+      rubrique('p-nouvelles', 'Nouvelles', 'Informations de l’école', 'bell', renderInformationsPassees()),
+      rubrique('p-honneur', 'Honneur', 'Tableau d’honneur', 'trophy', renderTableauHonneurParent()),
+      { id: 'p-photos', court: 'Photos', titre: 'Photos et nouvelles de l’école', ic: 'camera', action: "navParent('vie')" },
+      rubrique('p-contact', 'Contacter', 'Contacter l’école', 'mail', renderContactEcole()),
+    ], { titre: 'Informations publiques de l’école', sous: 'Les mêmes pour tous les parents.', ic: 'school' })}
     ${renderPlateformesEcoleParent()}
     ${renderAnnonceDuMoment()}
+    ${renderCaseConfidentielle(mesEnfants)}
+    ${ouvert ? `<section id="zoneConfidentielle" class="zone-confidentielle" aria-label="Mon information confidentielle">
+    ${renderHerosParent(mesEnfants)}
+    ${renderQuestionAppel() ? `<div class="em-rise" style="--i:1">${renderQuestionAppel()}</div>` : ''}
     ${renderAlerteAbsence(mesEnfants)}<div class="abs-justif-zone">${renderAbsencesAJustifier(mesEnfants)}</div>
     ${renderRappelScolariteParent(mesEnfants)}
     ${renderBienvenueParent(mesEnfants)}
@@ -696,18 +707,40 @@ function renderParentDashboard(){
       { id: 'p-permission', court: 'Permission', titre: 'Demander une permission (sortie avant l’heure…)', ic: 'hand', action: 'permOuvrirParent()' },
       { id: 'p-document', court: 'Document', titre: 'Demander un document', ic: 'file-text', action: 'ouvrirDemandeDocument()' },
     ], { titre: 'C’est vous seul qui voyez ces informations', sous: 'Aucun autre parent n’y a accès.', ic: 'lock' })}
-    ${renderBandeDefilanteParent()}
-    ${barreRubriques([
-      rubrique('p-menu', 'Menu cantine', 'Menu de la cantine', 'shopping-bag', `<div id="secMenu">${renderMenuParent()}</div>`),
-      rubrique('p-agenda', 'Agenda', 'Agenda de l’école', 'calendar-days', `<div id="secAgenda">${renderAgendaParent()}</div>`),
-      rubrique('p-nouvelles', 'Nouvelles', 'Informations de l’école', 'bell', renderInformationsPassees()),
-      rubrique('p-honneur', 'Honneur', 'Tableau d’honneur', 'trophy', renderTableauHonneurParent()),
-      { id: 'p-photos', court: 'Photos', titre: 'Photos et nouvelles de l’école', ic: 'camera', action: "navParent('vie')" },
-      rubrique('p-contact', 'Contacter', 'Contacter l’école', 'mail', renderContactEcole()),
-    ], { titre: 'Informations publiques de l’école', sous: 'Les mêmes pour tous les parents.', ic: 'school' })}
-    <div hidden>
-    </div>
+    </section>` : ''}
+    ${appliInstallee() ? '' : `<button type="button" class="btn btn-install-pwa btn-telecharger btn-telecharger-parent">📲 Télécharger l’application sur mon téléphone</button>`}
   </div>`;
+}
+/* ---------- 05/12/2026 : « Je clique ici pour voir mon information confidentielle » ----------
+   Demande du fondateur : à l'ouverture, le parent voit d'abord la bande annonce et l'information
+   publique ; l'information de son enfant (journée, scolarité, absences, notes, messages) s'ouvre en
+   touchant cette case. Le chiffre = nouvelles notifications PERSONNELLES depuis la dernière ouverture
+   (les notifications générales restent dans la cloche 🔔). */
+function cleConfidentielVu(){ return 'ecomaz_confidentiel_vu_' + (session.userId || ''); }
+function notificationsPersonnelles(){
+  let vu = ''; try{ vu = localStorage.getItem(cleConfidentielVu()) || ''; }catch(_e){}
+  const apres = t => !vu || String(t || '') > vu;
+  const notifs = (DB.messages || []).filter(m => apres(`${m.date}T${(m.heure || '00:00').slice(0, 5)}:00`)).length;
+  const messages = (DB.messagesInternes || []).filter(m => m.destinataireType !== 'ecole' && apres(m.createdAt)).length;
+  return notifs + messages;
+}
+function renderCaseConfidentielle(mesEnfants){
+  const ouvert = !!ui.confidentielOuvert, n = ouvert ? 0 : notificationsPersonnelles();
+  const noms = mesEnfants.map(e => e.prenom || e.nom).join(', ');
+  return `<button type="button" class="case-confidentielle${ouvert ? ' ouverte' : ''}" id="caseConfidentielle" onclick="basculerConfidentiel()" aria-expanded="${ouvert}">
+    <span class="cc-cadenas" aria-hidden="true">${window.EmIcones ? EmIcones.svg(ouvert ? 'lock-open' : 'lock-keyhole') : '🔒'}</span>
+    <span class="cc-texte"><strong>${ouvert ? 'Masquer mon information confidentielle' : 'Je clique ici pour voir mon information confidentielle'}</strong>
+      <small>L’information de ${mesEnfants.length > 1 ? 'mes enfants' : 'mon enfant'} (${escapeHtml(noms)}) : moi seul la vois</small></span>
+    ${n ? `<span class="cc-compteur" aria-label="${n} nouvelle${n > 1 ? 's' : ''} information${n > 1 ? 's' : ''} personnelle${n > 1 ? 's' : ''}">${n > 9 ? '9+' : n}</span>` : ''}
+    <span class="cc-fleche" aria-hidden="true">${ouvert ? '▲' : '▼'}</span>
+  </button>`;
+}
+function basculerConfidentiel(){
+  ui.confidentielOuvert = !ui.confidentielOuvert;
+  if(ui.confidentielOuvert){ try{ localStorage.setItem(cleConfidentielVu(), new Date().toISOString()); }catch(_e){} }
+  $('#viewContainer').innerHTML = renderParentDashboard();
+  if(ui.confidentielOuvert) setTimeout(() => document.getElementById('caseConfidentielle')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  if(typeof rafraichirBulles === 'function') rafraichirBulles();
 }
 /* ---------- Parent : rappel de scolarité (dès le 25 pour le mois suivant), avec bip une fois par jour ----------
    Jamais tant que l'école n'a saisi aucun versement (sinon tout le monde paraîtrait « à payer » à tort). */
@@ -1074,9 +1107,11 @@ function calculerNotificationsBulle(){
       items.push({ id:n.id, texte: `👪 Le parent de ${n.eleveNom} est à la porte`, temps: n.createdAt, nonLu: !n.vue, type:'portier' });
     });
   }
-  (DB.messages||[]).slice(0,20).forEach(m=>{
+  if(ui.role !== 'parent') (DB.messages||[]).slice(0,20).forEach(m=>{
     items.push({ texte: m.contenu, temps: `${m.date}T${(m.heure||'00:00').slice(0,5)}`, nonLu: m.date===aujourdhui, type:'message' });
   });
+  // Parent : les bandes annonces de l'école sont des informations générales (cloche)
+  if(ui.role === 'parent' && typeof bdan !== 'undefined') (bdan.liste || []).forEach(a => items.push({ texte: '📣 ' + a.titre, temps: '', nonLu: true, type: 'annonce' }));
   items.sort((a,b)=> String(b.temps||'').localeCompare(String(a.temps||'')));
   return items.slice(0,25);
 }

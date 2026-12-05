@@ -38,8 +38,9 @@ function afficherBandeAnnonce(){
   let b = document.getElementById('bandeAnnonce');
   let ferme = false; try{ ferme = sessionStorage.getItem(cleFermeture()) === '1'; }catch(_e){}
   if(!bdan.liste.length || ferme){ if(b) b.remove(); return; }
-  const topbar = document.querySelector('.main > .topbar') || document.querySelector('.topbar');
-  if(!b){ b = document.createElement('div'); b.id = 'bandeAnnonce'; if(topbar) topbar.after(b); else document.body.prepend(b); }
+  // Tout en haut de la page, avant tout le reste (après le seul bandeau « Aperçu de la direction » s'il existe)
+  if(!b){ b = document.createElement('div'); b.id = 'bandeAnnonce';
+    const apercu = document.getElementById('bandeauApercu'); if(apercu) apercu.after(b); else document.body.prepend(b); }
   const principal = bdan.liste[0];
   const texte = bdan.liste.map(a => `<span class="bdan-item"><strong>${escapeHtml(a.titre)}</strong>${a.message ? ' — ' + escapeHtml(a.message) : ''}</span>`).join('<span class="bdan-sep" aria-hidden="true">✦</span>');
   const longueur = bdan.liste.reduce((t, a) => t + a.titre.length + (a.message || '').length, 0);

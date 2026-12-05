@@ -3256,3 +3256,20 @@ body.fond-actif .topbar{ background:var(--fe-verre); -webkit-backdrop-filter:blu
 .bdan-ligne-txt small{ color:var(--text-dim); }
 .bdan-actions{ display:inline-flex; gap:6px; flex-wrap:wrap; }
 @media print{ #bandeAnnonce{ display:none !important; } }
+
+/* ---------- Case « mon information confidentielle » (parent, 05/12/2026) ---------- */
+.case-confidentielle{ display:flex; align-items:center; gap:14px; width:100%; margin:16px 0; padding:16px 18px; border-radius:20px; border:0; cursor:pointer; text-align:left;
+  font:inherit; color:#fff; background:linear-gradient(135deg, #13235E, #0B1640 60%, #0F7A50); box-shadow:0 16px 30px -16px rgba(11,22,64,.7); position:relative; }
+.case-confidentielle:hover{ filter:brightness(1.06); }
+.case-confidentielle.ouverte{ background:linear-gradient(135deg, #0F7A50, #0B1640); }
+.cc-cadenas{ width:48px; height:48px; flex-shrink:0; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,.12); color:#3DDC97; }
+.cc-cadenas svg{ width:24px; height:24px; }
+.cc-texte{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.cc-texte strong{ font-size:17px; font-weight:900; line-height:1.25; }
+.cc-texte small{ color:#C9D3F2; font-size:13px; overflow-wrap:anywhere; }
+.cc-compteur{ min-width:30px; height:30px; padding:0 8px; border-radius:999px; background:#E5484D; color:#fff; font-weight:900; font-size:15px; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 0 3px rgba(255,255,255,.9); animation:cc-pulse 2s ease-in-out infinite; }
+@keyframes cc-pulse{ 50%{ transform:scale(1.08); } }
+.cc-fleche{ font-size:13px; opacity:.8; }
+.zone-confidentielle{ animation:modalIn var(--dur-slow, .4s) var(--ease, ease); }
+body > #bandeAnnonce{ position:relative; z-index:310; }
+@media (prefers-reduced-motion: reduce){ .cc-compteur{ animation:none; } }

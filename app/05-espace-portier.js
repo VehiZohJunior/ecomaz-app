@@ -154,6 +154,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.05-3', nouveautes: {
+    commun: [ '📣 La bande annonce de l’école passe maintenant tout en haut de l’écran, avant tout le reste.' ],
+    parent: [ '🔒 Votre accueil montre d’abord l’information publique de l’école. L’information de votre enfant s’ouvre en touchant « Je clique ici pour voir mon information confidentielle » ; le chiffre indique vos nouvelles informations personnelles. La cloche 🔔 garde les annonces générales.' ],
+    portier: [], personnel: [],
+  } },
   { version: '2026.12.05-2', nouveautes: {
     commun: [ '📣 Bandes annonces : l’école peut afficher une annonce qui défile en haut de l’écran, avec une affiche. Touchez la bande pour la lire en grand.' ],
     parent: [], portier: [],
