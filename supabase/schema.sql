@@ -6396,3 +6396,66 @@ begin
 end $$;
 revoke all on function eleves_classe_demande(uuid, text) from public, anon;
 grant execute on function eleves_classe_demande(uuid, text) to authenticated;
+
+-- =====================================================================
+-- 142. BANDES ANNONCES (2026-12-05)
+-- Demande du fondateur : une bande annonce défilante dans chaque interface
+-- (application principale, enseignants, parents, portier). Une annonce est
+-- GÉNÉRALE (toutes les interfaces) ou SPÉCIFIQUE (les interfaces cochées :
+-- parents, enseignants, administration, portier), avec une affiche
+-- facultative (ex. l'affiche de Noël), des dates de début et de fin et un
+-- style (info, fête, important). Publiée par l'administration de l'école.
+-- L'affiche est gardée compressée dans la ligne (comme les photos de profil).
+-- =====================================================================
+create table if not exists bandes_annonces (
+  id uuid primary key default gen_random_uuid(),
+  ecole_id uuid not null references ecoles(id) on delete cascade default mon_ecole_id(),
+  titre text not null check (char_length(btrim(titre)) between 2 and 80),
+  message text not null default '' check (char_length(message) <= 600),
+  cibles text[] not null check (cardinality(cibles) between 1 and 4 and cibles <@ array['parents','enseignants','administration','portier']),
+  style text not null default 'info' check (style in ('info','fete','important')),
+  affiche text check (affiche is null or (affiche like 'data:image/%' and char_length(affiche) <= 700000)),
+  date_debut date not null default current_date,
+  date_fin date not null default (current_date + 7),
+  actif boolean not null default true,
+  auteur_id uuid references auth.users(id) on delete set null default auth.uid(),
+  auteur_nom text not null default '',
+  created_at timestamptz not null default now(),
+  check (date_fin >= date_debut and date_fin <= date_debut + 366)
+);
+create index if not exists bandes_annonces_idx on bandes_annonces(ecole_id, date_fin);
+alter table bandes_annonces enable row level security;
+drop policy if exists "gestion bandes_annonces" on bandes_annonces;
+create policy "gestion bandes_annonces" on bandes_annonces for all
+  using (ecole_id = mon_ecole_id() and coalesce(est_perso_admin(), false))
+  with check (ecole_id = mon_ecole_id() and coalesce(est_perso_admin(), false));
+drop policy if exists "double verification" on bandes_annonces;
+create policy "double verification" on bandes_annonces as restrictive for all to authenticated
+  using (double_verification_ok()) with check (double_verification_ok());
+
+-- Les annonces en cours pour une interface. Chacun ne lit que celles de SON
+-- interface ; l'administration peut demander celles d'une autre interface
+-- (aperçu de la console des parents, interface portier de la direction).
+create or replace function mes_bandes_annonces(p_espace text)
+returns table (id uuid, titre text, message text, style text, affiche text, date_fin date)
+language plpgsql stable security definer set search_path = public as $$
+declare v_role text := coalesce(mon_role()::text, ''); v_espace text;
+begin
+  if auth.uid() is null then raise exception 'Non authentifié'; end if;
+  v_espace := case
+    when v_role = 'parent' then 'parents'
+    when v_role = 'portier' then 'portier'
+    when v_role = 'enseignant' then 'enseignants'
+    when v_role in ('direction','fondation','secretariat') then
+      case when p_espace in ('parents','enseignants','administration','portier') then p_espace else 'administration' end
+    else null end;
+  if v_espace is null then return; end if;
+  return query select b.id, b.titre, b.message, b.style, b.affiche, b.date_fin
+    from bandes_annonces b
+    where b.ecole_id = mon_ecole_id() and b.actif and v_espace = any(b.cibles)
+      and current_date between b.date_debut and b.date_fin
+    order by case b.style when 'important' then 0 when 'fete' then 1 else 2 end, b.created_at desc
+    limit 5;
+end $$;
+revoke all on function mes_bandes_annonces(text) from public, anon;
+grant execute on function mes_bandes_annonces(text) to authenticated;

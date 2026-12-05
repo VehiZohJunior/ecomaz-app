@@ -207,6 +207,14 @@
     });
     return r;
   }
+  // Bande annonce de démonstration : la fête de Noël, avec une affiche dessinée
+  if(!T.bandes_annonces){
+    const fin = new Date(); fin.setDate(fin.getDate() + 20);
+    const affiche = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E1023"/><stop offset="1" stop-color="#2A0710"/></linearGradient></defs><rect width="600" height="800" fill="url(#g)"/><g fill="#F2C14E" opacity=".9"><circle cx="80" cy="90" r="4"/><circle cx="520" cy="140" r="5"/><circle cx="460" cy="60" r="3"/><circle cx="130" cy="220" r="3"/><circle cx="540" cy="300" r="4"/></g><path d="M300 170 L420 420 H180 Z" fill="#1E7A4E"/><path d="M300 260 L450 540 H150 Z" fill="#23905C"/><rect x="280" y="540" width="40" height="60" fill="#6B3F2A"/><path d="M300 120 l14 30 32 4 -24 22 7 32 -29 -16 -29 16 7 -32 -24 -22 32 -4z" fill="#F2C14E"/><g fill="#F2C14E"><circle cx="250" cy="350" r="9"/><circle cx="345" cy="410" r="9"/><circle cx="270" cy="470" r="9"/><circle cx="360" cy="500" r="9"/></g><text x="300" y="665" text-anchor="middle" font-family="Georgia,serif" font-size="58" font-weight="700" fill="#FFF4D6">Joyeux Noël !</text><text x="300" y="720" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="#F2C14E">Fête de l’école · vendredi 19 décembre</text></svg>');
+    T.bandes_annonces = [{ id: 'demo-annonce-noel', ecole_id: ECOLE, titre: 'Joyeux Noël ! Fête de l’école vendredi 19 décembre', message: 'Les enfants sont attendus à 9 h en tenue de fête. Spectacle, chants et goûter : les parents sont les bienvenus !',
+      cibles: ['parents','enseignants','administration','portier'], style: 'fete', affiche, date_debut: aujourdhui(), date_fin: iso(fin), actif: true, auteur_nom: 'La direction', created_at: new Date().toISOString() }];
+    enregistrer();
+  }
   // Suivi activé dans la démonstration, avec deux tâches ajoutées et quelques bilans des jours passés
   if(!T.reglages_taches){
     T.reglages_taches = [{ ecole_id: ECOLE, actif: true, heure_bilan: '18:30:00', actif_depuis: aujourdhui(), auto_desactivees: [] }];
@@ -280,6 +288,12 @@
     ecole_a_des_versements: () => true, usage_remplissage_mois: () => 0,
     compter_applaudissements: () => 0, apercu_invitation_parent: () => null,
     creer_invitation_parent: () => 'DEMO-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+    // Bandes annonces (schema.sql section 142)
+    mes_bandes_annonces: (a) => { const moi = profilCourant(); if(!moi) return [];
+      const esp = moi.role === 'parent' ? 'parents' : moi.role === 'portier' ? 'portier' : moi.role === 'enseignant' ? 'enseignants' : (['parents','enseignants','administration','portier'].includes(a && a.p_espace) ? a.p_espace : 'administration');
+      const auj = aujourdhui();
+      return (T.bandes_annonces || []).filter(b => b.actif !== false && (b.cibles || []).includes(esp) && b.date_debut <= auj && b.date_fin >= auj)
+        .map(b => ({ id: b.id, titre: b.titre, message: b.message, style: b.style, affiche: b.affiche, date_fin: b.date_fin })); },
     // Inscription parent : classes, puis élèves en prénom + initiale (schema.sql section 141)
     classes_demande: () => (T.classes || []).map(c => ({ id: c.id, nom: c.nom })),
     eleves_classe_demande: (a) => (T.eleves || []).filter(e => e.classe_id === (a && a.p_classe) && e.statut === 'Actif')

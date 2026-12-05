@@ -23,6 +23,8 @@ function renderParametres(){
     </div>
 
     ${renderParametresPlateformes()}
+      <div class="panel" id="panneauBandesAnnonces"><div class="panel-head"><div><h2>📣 Bandes annonces</h2><div class="sub">Une annonce qui défile en haut des applications : générale (toutes les interfaces) ou spécifique (parents, enseignants, administration, portier), avec une affiche si vous voulez</div></div></div>
+        <div class="form-actions" style="justify-content:flex-start;"><button type="button" class="btn" onclick="go('bandes-annonces')">Gérer les bandes annonces</button></div></div>
 
     <div class="panel">
       <div class="panel-head"><div><h2>Identité de l'établissement</h2></div></div>

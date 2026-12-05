@@ -22,6 +22,7 @@ function enterAppPortier(){
   majCompteurPortier();
   startIdleWatcher();
   afficherNouveautes();
+  chargerBandeAnnonce();
 }
 function refreshPortierDashboard(){
   $('#viewContainer').innerHTML = renderPortierDashboard() + '<section class="panel" id="portierSorties"></section>';
@@ -153,6 +154,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.05-2', nouveautes: {
+    commun: [ '📣 Bandes annonces : l’école peut afficher une annonce qui défile en haut de l’écran, avec une affiche. Touchez la bande pour la lire en grand.' ],
+    parent: [], portier: [],
+    personnel: [ '📣 Menu « Bandes annonces » (aussi dans Paramètres) : publiez une annonce générale (toutes les interfaces) ou spécifique (parents, enseignants, administration, portier), avec une affiche et des dates de début et de fin.' ],
+  } },
   { version: '2026.12.05-1', nouveautes: {
     commun: [ '🌅 De belles photos de Côte d’Ivoire en fond des écrans d’accueil et de connexion, qui bougent doucement. Les écrans de saisie (appel, notes, comptabilité…) restent sobres pour bien lire.' ],
     parent: [], portier: [], personnel: [],

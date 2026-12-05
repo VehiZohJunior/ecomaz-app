@@ -216,6 +216,7 @@ function enterApp(){
   startPollingBulles();
   demarrerPersonnesConnectees();
   afficherMessagesConsole();
+  chargerBandeAnnonce();
   afficherNouveautes();
   activerPush(true);
 }

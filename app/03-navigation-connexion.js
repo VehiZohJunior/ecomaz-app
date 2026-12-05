@@ -178,6 +178,7 @@ function renderView(view){
     'console-parent': () => renderOuvrirInterface('parent'),
     'console-portier': () => renderOuvrirInterface('portier'),
     'mes-taches': renderMesTaches,
+    'bandes-annonces': renderBandesAnnonces,
     'taches-personnel': renderTachesPersonnel,
     'appels-groupes': renderAppelsGroupes,
     permissions: renderPermissions,

@@ -35,6 +35,7 @@ const CATALOGUE_SERVICES = {
   'permissions': ['Demandes de permission', 'Personnel, parents, élèves', 'hand', 'ocean'],
   'console-parent': ['Console des parents', 'Voir ce que voient les parents', 'users', 'indigo'],
   'console-portier': ['Interface Portier', 'Le portail, comme le portier', 'door-open', 'nuit'],
+  'bandes-annonces': ['Bandes annonces', 'Annonces défilantes et affiches', 'newspaper', 'menthe'],
   'mes-taches': ['Mes tâches', 'Mes tâches obligatoires, par période', 'book-open-check', 'menthe'],
   'taches-personnel': ['Tâches du personnel', 'Fait / pas fait, bilan du soir', 'book-open-check', 'indigo'],
   'messagerie': ['Messagerie', 'Messages des familles', 'mail', 'indigo'],
@@ -43,7 +44,7 @@ const CATALOGUE_SERVICES = {
   'parametres': ['Paramètres', 'École, horaires, sécurité', 'settings', 'indigo'],
 };
 // Écrans ajoutés récemment : badge « Nouveau »
-const SERVICES_NOUVEAUX = new Set(['creer-evaluation', 'boite-evaluations', 'compta-cantine', 'rapports', 'registre-notes', 'appels-groupes', 'permissions', 'console-parent', 'console-portier', 'mes-taches', 'taches-personnel']);
+const SERVICES_NOUVEAUX = new Set(['creer-evaluation', 'boite-evaluations', 'compta-cantine', 'rapports', 'registre-notes', 'appels-groupes', 'permissions', 'console-parent', 'console-portier', 'mes-taches', 'taches-personnel', 'bandes-annonces']);
 // Les 4 tuiles de l'accueil, par rôle (les plus utilisées)
 const TUILES_ROLE = {
   enseignant: ['mes-taches', 'presences-eleves', 'devoirs', 'camps-de-base'],

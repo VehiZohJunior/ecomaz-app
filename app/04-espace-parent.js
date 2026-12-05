@@ -26,6 +26,7 @@ function enterAppParent(){
   startIdleWatcher();
   startPollingBulles();
   demarrerConnectesParent();
+  chargerBandeAnnonce();
 }
 function renderActualitesParent(){
   // Trié ici (plutôt que de faire confiance à l'ordre déjà renvoyé par le
