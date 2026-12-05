@@ -1009,7 +1009,7 @@ function aideInstallation(){
   if(dejaInstallee) return '';
   const boite = t => `<div class="sub aide-install" style="margin-top:12px;line-height:1.5;">${t}</div>`;
   // Navigateur intégré (Facebook, Instagram, Messenger…) : installation impossible
-  if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|; wv\)/i.test(ua)){
+  if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|WhatsApp|Line\/|; wv\)/i.test(ua)){
     return boite(/iphone|ipad|ipod/i.test(ua)
       ? '📲 Pour installer l’application, ouvrez ce lien dans <strong>Safari</strong> : touchez <strong>⋯</strong> puis <strong>Ouvrir dans Safari</strong>.'
       : '📲 Pour installer l’application, ouvrez ce lien dans <strong>Chrome</strong> : touchez <strong>⋮</strong> puis <strong>Ouvrir dans Chrome</strong>.');
@@ -1050,7 +1050,20 @@ async function telechargerApplication(bouton){
   // Pas d'installation directe possible ici : on montre la marche à suivre, juste sous le bouton
   const deja = bouton && bouton.nextElementSibling && bouton.nextElementSibling.classList.contains('aide-install-dyn');
   if(deja){ bouton.nextElementSibling.remove(); return; }
-  if(bouton) bouton.insertAdjacentHTML('afterend', `<div class="aide-install-dyn" role="note">📲 ${aideInstallationTexte()}<br><small>L’application est gratuite et ne prend presque pas de place. Son icône apparaîtra sur l’écran d’accueil du téléphone.</small></div>`);
+  if(bouton) bouton.insertAdjacentHTML('afterend', `<div class="aide-install-dyn" role="note">📲 ${aideInstallationTexte()}
+    ${boutonOuvrirDansChrome()}
+    <br><small>L’application est gratuite et ne prend presque pas de place. Son icône apparaîtra sur l’écran d’accueil du téléphone.
+    Déjà installée ? Ouvrez-la depuis l’écran d’accueil (icône « ${escapeHtml(window.ESPACE_FIXE === 'parent' ? 'EcoMaZ Parents' : window.ESPACE_FIXE === 'portier' ? 'EcoMaZ Portier' : window.ESPACE_FIXE === 'enseignant' ? 'EcoMaZ Enseignants' : 'EcoMaZ')} »).</small></div>`);
+}
+// 06/12/2026 : le lien ouvert depuis WhatsApp (ou une autre application) s'affiche dans un
+// navigateur intégré qui ne sait pas installer. Sur Android, ce bouton rouvre la même page dans
+// Chrome, où « Installer l'application » fonctionne.
+function boutonOuvrirDansChrome(){
+  const ua = navigator.userAgent || '';
+  if(!/android/i.test(ua) || appliInstallee()) return '';
+  const u = new URL(location.href);
+  const intent = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end`;
+  return `<a class="btn btn-ouvrir-chrome" href="${escapeHtml(intent)}">🌐 Ouvrir dans Chrome pour installer</a>`;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('.btn-install-pwa, #btnInstallApp');
@@ -3056,6 +3069,10 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.06-1', nouveautes: {
+    commun: [ '📲 Installation plus simple : les applications Parents, Portier et Enseignants s’installent maintenant même si l’application principale est déjà sur l’appareil. Lien ouvert depuis WhatsApp : le bouton « Ouvrir dans Chrome pour installer » vous y amène en un toucher.' ],
+    parent: [], portier: [], personnel: [],
+  } },
   { version: '2026.12.05-3', nouveautes: {
     commun: [ '📣 La bande annonce de l’école passe maintenant tout en haut de l’écran, avant tout le reste.' ],
     parent: [ '🔒 Votre accueil montre d’abord l’information publique de l’école. L’information de votre enfant s’ouvre en touchant « Je clique ici pour voir mon information confidentielle » ; le chiffre indique vos nouvelles informations personnelles. La cloche 🔔 garde les annonces générales.' ],

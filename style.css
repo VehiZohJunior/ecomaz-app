@@ -3273,3 +3273,6 @@ body.fond-actif .topbar{ background:var(--fe-verre); -webkit-backdrop-filter:blu
 .zone-confidentielle{ animation:modalIn var(--dur-slow, .4s) var(--ease, ease); }
 body > #bandeAnnonce{ position:relative; z-index:310; }
 @media (prefers-reduced-motion: reduce){ .cc-compteur{ animation:none; } }
+
+/* Ouvrir dans Chrome pour installer (06/12/2026) */
+.btn-ouvrir-chrome{ display:inline-flex; align-items:center; justify-content:center; margin:10px 0 4px; min-height:44px; text-decoration:none; }

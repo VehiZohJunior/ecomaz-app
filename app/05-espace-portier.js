@@ -154,6 +154,10 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.06-1', nouveautes: {
+    commun: [ '📲 Installation plus simple : les applications Parents, Portier et Enseignants s’installent maintenant même si l’application principale est déjà sur l’appareil. Lien ouvert depuis WhatsApp : le bouton « Ouvrir dans Chrome pour installer » vous y amène en un toucher.' ],
+    parent: [], portier: [], personnel: [],
+  } },
   { version: '2026.12.05-3', nouveautes: {
     commun: [ '📣 La bande annonce de l’école passe maintenant tout en haut de l’écran, avant tout le reste.' ],
     parent: [ '🔒 Votre accueil montre d’abord l’information publique de l’école. L’information de votre enfant s’ouvre en touchant « Je clique ici pour voir mon information confidentielle » ; le chiffre indique vos nouvelles informations personnelles. La cloche 🔔 garde les annonces générales.' ],

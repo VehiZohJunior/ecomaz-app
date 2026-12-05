@@ -49,10 +49,15 @@ Deno.serve(async (req) => {
   const manifeste = {
     id: `${SITE}${page}${suffixe}`,
     name: nom,
-    short_name: nom,
+    // Nom court lisible sous l'icône du téléphone (le nom officiel complet reste dans « name »)
+    short_name: espace === 'parent' ? 'EcoMaZ Parents' : espace === 'enseignant' ? 'EcoMaZ Enseignants' : 'EcoMaZ Portier',
     description: `Espace ${espace === 'parent' ? 'parents' : espace === 'enseignant' ? 'enseignants' : 'portier'}${nomEcole ? ' — ' + nomEcole : ''}`,
     start_url: `${SITE}${page}${suffixe}`,
-    scope: SITE,
+    // 06/12/2026 : chaque application a SON territoire (sa page). Avant, les trois partageaient
+    // tout le site : si l'application principale était déjà installée, le téléphone proposait
+    // « Ouvrir » au lieu d'« Installer » pour les parents et le portier.
+    scope: `${SITE}${page}`,
+    display_override: ['standalone', 'minimal-ui'],
     display: 'standalone',
     background_color: '#ffffff',
     theme_color: '#0B1640',
