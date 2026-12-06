@@ -3276,3 +3276,21 @@ body > #bandeAnnonce{ position:relative; z-index:310; }
 
 /* Ouvrir dans Chrome pour installer (06/12/2026) */
 .btn-ouvrir-chrome{ display:inline-flex; align-items:center; justify-content:center; margin:10px 0 4px; min-height:44px; text-decoration:none; }
+
+/* ---------- Menu de gauche transparent sur les écrans avec photo (06/12/2026) ----------
+   Demande du fondateur : voir la photo de fond à travers le menu ; chaque tuile reste un
+   petit panneau de verre bien détouré, les titres de groupe sur une pastille lisible. */
+@media (min-width:901px){
+  body.fond-actif .sidebar{ background:transparent; border-right-color:var(--fe-verre-bord); box-shadow:none; }
+}
+@media (max-width:900px){
+  body.fond-actif .sidebar{ background:var(--fe-verre); -webkit-backdrop-filter:blur(18px) saturate(1.2); backdrop-filter:blur(18px) saturate(1.2); }
+}
+body.fond-actif .sidebar .brand{ border-bottom-color:transparent; padding:10px 12px; border-radius:16px; background:var(--fe-verre); border:1px solid var(--fe-verre-bord); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+body.fond-actif .nav-tuiles .nav-tuile{ background:var(--fe-verre); border:1px solid var(--fe-verre-bord); -webkit-backdrop-filter:blur(14px) saturate(1.25); backdrop-filter:blur(14px) saturate(1.25);
+  box-shadow:0 8px 22px -12px rgba(11,22,64,.45); }
+body.fond-actif .nav-tuiles .nav-tuile:hover{ background:var(--fe-verre); border-color:var(--em-gold-400); }
+body.fond-actif .nav-tuiles .nav-tuile.active{ background:color-mix(in srgb, var(--primary-soft) 82%, transparent); }
+body.fond-actif .nav-tuiles .nav-group{ justify-self:start; width:fit-content; padding:4px 12px; border-radius:999px; color:var(--text); background:var(--fe-verre); border:1px solid var(--fe-verre-bord);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+body.fond-actif .sidebar-footer{ padding:10px; border-radius:16px; background:var(--fe-verre); border:1px solid var(--fe-verre-bord); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }

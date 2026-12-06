@@ -3069,6 +3069,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.06-2', nouveautes: {
+    commun: [],
+    parent: [], portier: [],
+    personnel: [ '🌅 Sur le tableau de bord, le menu de gauche laisse voir la photo de fond : chaque icône est posée sur un petit panneau de verre.' ],
+  } },
   { version: '2026.12.06-1', nouveautes: {
     commun: [ '📲 Installation plus simple : les applications Parents, Portier et Enseignants s’installent maintenant même si l’application principale est déjà sur l’appareil. Lien ouvert depuis WhatsApp : le bouton « Ouvrir dans Chrome pour installer » vous y amène en un toucher.' ],
     parent: [], portier: [], personnel: [],
