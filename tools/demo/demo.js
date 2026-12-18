@@ -294,6 +294,12 @@
       const auj = aujourdhui();
       return (T.bandes_annonces || []).filter(b => b.actif !== false && (b.cibles || []).includes(esp) && b.date_debut <= auj && b.date_fin >= auj)
         .map(b => ({ id: b.id, titre: b.titre, message: b.message, style: b.style, affiche: b.affiche, date_fin: b.date_fin })); },
+    // Anniversaires des élèves (schema.sql section 143)
+    anniversaires_du_jour: () => { const d = new Date(); const md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); const refus = T.anniversaires_refus || [];
+      return (T.eleves || []).filter(e => e.statut === 'Actif' && e.date_naissance && e.date_naissance.slice(5, 10) === md && !refus.includes(e.id))
+        .map(e => ({ libelle: String(e.prenom || '').split(' ')[0] + ' ' + String(e.nom || '?').charAt(0).toUpperCase() + '.', classe: ((T.classes || []).find(c => c.id === e.classe_id) || {}).nom || '' })); },
+    mes_anniversaires_refuses: () => { const moi = profilCourant(); const miens = (T.parents_eleves || []).filter(l => moi && l.parent_profile_id === moi.id).map(l => l.eleve_id); return (T.anniversaires_refus || []).filter(id => miens.includes(id)); },
+    regler_anniversaire: (a) => { T.anniversaires_refus = (T.anniversaires_refus || []).filter(id => id !== a.p_eleve); if(!a.p_annoncer) T.anniversaires_refus.push(a.p_eleve); enregistrer(); return null; },
     // Inscription parent : classes, puis élèves en prénom + initiale (schema.sql section 141)
     classes_demande: () => (T.classes || []).map(c => ({ id: c.id, nom: c.nom })),
     eleves_classe_demande: (a) => (T.eleves || []).filter(e => e.classe_id === (a && a.p_classe) && e.statut === 'Actif')

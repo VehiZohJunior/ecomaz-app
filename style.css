@@ -3334,3 +3334,37 @@ body.theme-parent .topbar h1 .pt-marque{ display:flex; max-width:100%; }
 .nav-tuile .svc-nouveau{ font-size:10px; }
 /* 8. Compteur de la barre « Valider l'appel » : passe à la ligne proprement */
 .cj-valider .appel-compteur{ flex:1 1 auto; min-width:0; line-height:1.3; }
+
+/* ---------- Anniversaires des élèves (application des parents, 18/12/2026) ----------
+   Carte mise en évidence en haut de l'accueil : fond marine, liseré doré qui « respire », confettis. */
+.anniv-carte{ position:relative; overflow:hidden; margin:0 0 16px; padding:18px 18px 16px; border-radius:22px; color:#fff;
+  background:radial-gradient(120% 140% at 100% 0%, #1D2C6B 0%, #0B1640 60%); border:2px solid #E8B04B;
+  box-shadow:0 0 0 4px rgba(232,176,75,.18), 0 14px 30px -14px rgba(11,22,64,.7); animation:anniv-lueur 2.6s ease-in-out infinite; }
+@keyframes anniv-lueur{ 50%{ box-shadow:0 0 0 8px rgba(232,176,75,.10), 0 14px 30px -14px rgba(11,22,64,.7); } }
+.anniv-confettis{ position:absolute; inset:0; pointer-events:none; }
+.anniv-confettis i{ position:absolute; top:-12px; width:7px; height:12px; border-radius:2px; opacity:.6; animation:anniv-chute 6s linear infinite; }
+.anniv-confettis i:nth-child(3n){ background:#E8B04B; } .anniv-confettis i:nth-child(3n+1){ background:#3DDC97; } .anniv-confettis i:nth-child(3n+2){ background:#FF7A59; }
+.anniv-confettis i:nth-child(1){ left:4%; animation-delay:0s; } .anniv-confettis i:nth-child(2){ left:12%; animation-delay:2.2s; }
+.anniv-confettis i:nth-child(3){ left:20%; animation-delay:4.1s; } .anniv-confettis i:nth-child(4){ left:28%; animation-delay:1.3s; }
+.anniv-confettis i:nth-child(5){ left:36%; animation-delay:3.4s; } .anniv-confettis i:nth-child(6){ left:44%; animation-delay:.7s; }
+.anniv-confettis i:nth-child(7){ left:52%; animation-delay:5s; } .anniv-confettis i:nth-child(8){ left:60%; animation-delay:2.8s; }
+.anniv-confettis i:nth-child(9){ left:68%; animation-delay:1.8s; } .anniv-confettis i:nth-child(10){ left:76%; animation-delay:4.6s; }
+.anniv-confettis i:nth-child(11){ left:84%; animation-delay:.3s; } .anniv-confettis i:nth-child(12){ left:91%; animation-delay:3.9s; }
+.anniv-confettis i:nth-child(13){ left:96%; animation-delay:2s; } .anniv-confettis i:nth-child(14){ left:8%; animation-delay:5.4s; }
+@keyframes anniv-chute{ from{ transform:translateY(0) rotate(0); } to{ transform:translateY(260px) rotate(540deg); } }
+.anniv-tete{ position:relative; display:flex; align-items:center; gap:12px; }
+.anniv-gateau{ flex:0 0 auto; width:54px; height:54px; border-radius:16px; display:inline-flex; align-items:center; justify-content:center; font-size:30px;
+  background:rgba(232,176,75,.16); border:1px solid rgba(232,176,75,.45); animation:anniv-saut 2.6s ease-in-out infinite; }
+@keyframes anniv-saut{ 0%,100%{ transform:none; } 50%{ transform:translateY(-3px) rotate(-4deg); } }
+.anniv-sur{ margin:0; color:#E8B04B; font-weight:800; font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+.anniv-titre{ margin:2px 0 0; font-size:24px; font-weight:900; line-height:1.15; color:#fff; }
+.anniv-moi{ position:relative; margin:12px 0 0; padding:10px 12px; border-radius:14px; background:#3DDC97; color:#0B1640; font-weight:900; }
+.anniv-liste{ position:relative; list-style:none; margin:14px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+.anniv-liste li{ display:inline-flex; align-items:baseline; gap:8px; padding:8px 14px; border-radius:999px; background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.22); }
+.anniv-liste strong{ font-size:16px; font-weight:900; }
+.anniv-liste span{ font-size:13px; color:#C9D3F2; font-weight:700; }
+.anniv-voeu{ position:relative; margin:12px 0 0; color:#C9D3F2; font-size:14px; }
+.anniv-reglage{ display:flex; flex-direction:column; gap:8px; }
+.anniv-case{ display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; cursor:pointer; font-weight:600; }
+.anniv-case input{ margin-top:2px; }
+@media (prefers-reduced-motion: reduce){ .anniv-carte, .anniv-gateau, .anniv-confettis i{ animation:none; } .anniv-confettis{ display:none; } }

@@ -27,6 +27,7 @@ function enterAppParent(){
   startPollingBulles();
   demarrerConnectesParent();
   chargerBandeAnnonce();
+  chargerAnniversaires();
 }
 function renderActualitesParent(){
   // Trié ici (plutôt que de faire confiance à l'ordre déjà renvoyé par le
@@ -682,6 +683,7 @@ function renderParentDashboard(){
   const ouvert = !!ui.confidentielOuvert;
   return `<div class="view active parent-accueil">
     ${renderBandeDefilanteParent()}
+    ${renderAnniversairesParent()}
     ${barreRubriques([
       rubrique('p-menu', 'Menu cantine', 'Menu de la cantine', 'shopping-bag', `<div id="secMenu">${renderMenuParent()}</div>`),
       rubrique('p-agenda', 'Agenda', 'Agenda de l’école', 'calendar-days', `<div id="secAgenda">${renderAgendaParent()}</div>`),
@@ -1036,11 +1038,13 @@ function ouvrirProfilParent(){
       ${enfants ? `<div class="profil-sous">${apercuParentDirection() ? 'Élève affiché dans l’aperçu (aucun lien avec votre compte)' : 'Enfant(s) relié(s)'}</div><ul class="profil-enfants">${enfants}</ul>` : ''}
       ${window.choisirTailleTexte ? `<div class="profil-sous">Taille du texte</div>
       <div class="segmente profil-texte" role="group" aria-label="Taille du texte">${[['normal', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']].map(([v, l]) => `<button type="button" class="seg${(window.tailleTexteActuelle ? window.tailleTexteActuelle() : 'normal') === v ? ' actif' : ''}" onclick="choisirTailleTexte('${v}'); this.parentElement.querySelectorAll('.seg').forEach(b => b.classList.toggle('actif', b === this))">${l}</button>`).join('')}</div>` : ''}
+      ${renderReglageAnniversaire()}
     </div>
     <div class="form-actions">
       <button type="button" class="btn secondary" onclick="closeModal(); navParent('accueil')">Fermer</button>
       <button type="button" class="btn danger" onclick="closeModal(); logoutRole()">🔒 Déconnexion</button>
     </div>`);
+  chargerReglageAnniversaire();
 }
 /* ---------------------------------------------------------------------
    BULLES — Notifications / Messages / Suggestions. 3 icônes dans la

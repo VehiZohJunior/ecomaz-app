@@ -1622,6 +1622,7 @@ function enterAppParent(){
   startPollingBulles();
   demarrerConnectesParent();
   chargerBandeAnnonce();
+  chargerAnniversaires();
 }
 function renderActualitesParent(){
   // Trié ici (plutôt que de faire confiance à l'ordre déjà renvoyé par le
@@ -2277,6 +2278,7 @@ function renderParentDashboard(){
   const ouvert = !!ui.confidentielOuvert;
   return `<div class="view active parent-accueil">
     ${renderBandeDefilanteParent()}
+    ${renderAnniversairesParent()}
     ${barreRubriques([
       rubrique('p-menu', 'Menu cantine', 'Menu de la cantine', 'shopping-bag', `<div id="secMenu">${renderMenuParent()}</div>`),
       rubrique('p-agenda', 'Agenda', 'Agenda de l’école', 'calendar-days', `<div id="secAgenda">${renderAgendaParent()}</div>`),
@@ -2631,11 +2633,13 @@ function ouvrirProfilParent(){
       ${enfants ? `<div class="profil-sous">${apercuParentDirection() ? 'Élève affiché dans l’aperçu (aucun lien avec votre compte)' : 'Enfant(s) relié(s)'}</div><ul class="profil-enfants">${enfants}</ul>` : ''}
       ${window.choisirTailleTexte ? `<div class="profil-sous">Taille du texte</div>
       <div class="segmente profil-texte" role="group" aria-label="Taille du texte">${[['normal', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']].map(([v, l]) => `<button type="button" class="seg${(window.tailleTexteActuelle ? window.tailleTexteActuelle() : 'normal') === v ? ' actif' : ''}" onclick="choisirTailleTexte('${v}'); this.parentElement.querySelectorAll('.seg').forEach(b => b.classList.toggle('actif', b === this))">${l}</button>`).join('')}</div>` : ''}
+      ${renderReglageAnniversaire()}
     </div>
     <div class="form-actions">
       <button type="button" class="btn secondary" onclick="closeModal(); navParent('accueil')">Fermer</button>
       <button type="button" class="btn danger" onclick="closeModal(); logoutRole()">🔒 Déconnexion</button>
     </div>`);
+  chargerReglageAnniversaire();
 }
 /* ---------------------------------------------------------------------
    BULLES — Notifications / Messages / Suggestions. 3 icônes dans la
@@ -3069,6 +3073,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.18-2', nouveautes: {
+    commun: [],
+    parent: [ '🎂 Les anniversaires des élèves sont annoncés le jour même en haut de l’accueil (prénom, initiale et classe, jamais l’âge). Dans « Mon profil », vous pouvez choisir de ne pas annoncer celui de votre enfant.' ], portier: [],
+    personnel: [],
+  } },
   { version: '2026.12.18-1', nouveautes: {
     commun: [ '📱 Affichage sur téléphone soigné : les textes posés sur la photo de fond sont maintenant sur un panneau lisible.' ],
     parent: [ '📱 Le nom de l’école en haut ne se coupe plus en plein mot.' ], portier: [],
@@ -19070,6 +19079,92 @@ async function supprimerAnnonce(id){
   const { error } = await sb.from('bandes_annonces').delete().eq('id', id);
   if(error){ toast('Erreur : ' + error.message); return; }
   toast('Annonce supprimée'); chargerGestionAnnonces(); chargerBandeAnnonce();
+}
+/* ---------------------------------------------------------------------
+   ANNIVERSAIRES DES ÉLÈVES — application des parents (schema.sql section 143)
+   Demande du fondateur (18/12/2026) : annoncer à tous les parents, bien en
+   évidence, l'anniversaire de chaque élève. Choix du fondateur : prénom +
+   initiale et classe, jamais l'âge ; le jour même ; un parent peut refuser
+   l'annonce pour son enfant (case dans « Mon profil »).
+   --------------------------------------------------------------------- */
+const ANNIV = { liste: [], jour: '', minuterie: null };
+
+function annivJourCle(d){ d = d || new Date(); return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+async function chargerAnniversaires(){
+  if(!session || !session.userId) return;
+  try{
+    const { data, error } = await sb.rpc('anniversaires_du_jour');
+    if(error) throw error;
+    ANNIV.liste = data || [];
+  }catch(_e){ ANNIV.liste = []; }
+  ANNIV.jour = annivJourCle();
+  const z = document.getElementById('annivParent');
+  if(z) z.innerHTML = renderAnnivContenu();
+  clearInterval(ANNIV.minuterie);
+  ANNIV.minuterie = setInterval(() => { if(!document.hidden) chargerAnniversaires(); }, 30 * 60000);
+}
+
+/* Mes propres enfants qui fêtent leur anniversaire aujourd'hui (le parent connaît déjà leur date). */
+function mesEnfantsAnniversaire(){
+  if(typeof apercuParentDirection === 'function' && apercuParentDirection()) return [];
+  const auj = annivJourCle();
+  const bissextile = new Date(new Date().getFullYear(), 1, 29).getDate() === 29;
+  return (DB.eleves || []).filter(e => {
+    const d = String(e.dateNaissance || '').slice(5, 10);
+    return d === auj || (!bissextile && d === '02-29' && auj === '02-28');
+  });
+}
+
+function renderAnnivContenu(){
+  const liste = (ANNIV.jour === annivJourCle() ? ANNIV.liste : []) || [];
+  const miens = mesEnfantsAnniversaire();
+  if(!liste.length && !miens.length) return '';
+  const prenom = e => escapeHtml(String(e.prenom || '').trim().split(/\s+/)[0] || '');
+  return `<section class="anniv-carte em-rise" aria-label="Anniversaires du jour">
+    <div class="anniv-confettis" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
+    <div class="anniv-tete">
+      <span class="anniv-gateau" aria-hidden="true">🎂</span>
+      <div><p class="anniv-sur">Aujourd’hui à l’école</p><h2 class="anniv-titre">Joyeux anniversaire !</h2></div>
+    </div>
+    ${miens.length ? `<p class="anniv-moi">🎉 C’est aujourd’hui l’anniversaire de votre enfant ${miens.map(prenom).join(' et ')}&nbsp;!</p>` : ''}
+    ${liste.length ? `<ul class="anniv-liste">${liste.map(a => `<li><strong>${escapeHtml(a.libelle)}</strong>${a.classe ? `<span>${escapeHtml(a.classe)}</span>` : ''}</li>`).join('')}</ul>
+    <p class="anniv-voeu">Toute l’école leur souhaite une très belle journée&nbsp;🎈</p>` : ''}
+  </section>`;
+}
+
+function renderAnniversairesParent(){ return `<div id="annivParent">${renderAnnivContenu()}</div>`; }
+
+/* « Mon profil » : une case par enfant pour annoncer ou non son anniversaire. */
+function renderReglageAnniversaire(){
+  if(typeof apercuParentDirection === 'function' && apercuParentDirection()) return '';
+  const enfants = DB.eleves || [];
+  if(!enfants.length) return '';
+  return `<div class="profil-sous">Anniversaire</div>
+    <div class="anniv-reglage" id="annivReglage">
+      ${enfants.map(e => `<label class="anniv-case"><input type="checkbox" checked data-eleve="${escapeHtml(e.id)}" onchange="changerAnnonceAnniversaire(this)">
+        <span>Annoncer l’anniversaire de ${escapeHtml(String(e.prenom || '').trim().split(/\s+/)[0] || eleveFullName(e))} aux autres parents</span></label>`).join('')}
+      <p class="hint">Seuls le prénom, l’initiale du nom et la classe sont affichés, le jour même. Jamais l’âge.</p>
+    </div>`;
+}
+async function chargerReglageAnniversaire(){
+  const z = document.getElementById('annivReglage'); if(!z) return;
+  try{
+    const { data, error } = await sb.rpc('mes_anniversaires_refuses');
+    if(error) throw error;
+    const refus = new Set((data || []).map(x => typeof x === 'string' ? x : (x && (x.mes_anniversaires_refuses || x.eleve_id))));
+    z.querySelectorAll('input[data-eleve]').forEach(c => { c.checked = !refus.has(c.dataset.eleve); });
+  }catch(_e){}
+}
+async function changerAnnonceAnniversaire(c){
+  c.disabled = true;
+  try{
+    const { error } = await sb.rpc('regler_anniversaire', { p_eleve: c.dataset.eleve, p_annoncer: c.checked });
+    if(error) throw error;
+    toast(c.checked ? 'L’anniversaire de votre enfant sera annoncé.' : 'L’anniversaire de votre enfant ne sera pas annoncé.', 'success');
+    chargerAnniversaires();
+  }catch(_e){ c.checked = !c.checked; toast('Réglage impossible pour le moment. Réessayez.', 'error'); }
+  c.disabled = false;
 }
 /* =====================================================================
    ACCUEIL « FAÇON APPLICATION » (2026-11-20) — toutes les applications

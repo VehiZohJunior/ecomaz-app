@@ -154,6 +154,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.18-2', nouveautes: {
+    commun: [],
+    parent: [ '🎂 Les anniversaires des élèves sont annoncés le jour même en haut de l’accueil (prénom, initiale et classe, jamais l’âge). Dans « Mon profil », vous pouvez choisir de ne pas annoncer celui de votre enfant.' ], portier: [],
+    personnel: [],
+  } },
   { version: '2026.12.18-1', nouveautes: {
     commun: [ '📱 Affichage sur téléphone soigné : les textes posés sur la photo de fond sont maintenant sur un panneau lisible.' ],
     parent: [ '📱 Le nom de l’école en haut ne se coupe plus en plein mot.' ], portier: [],

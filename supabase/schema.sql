@@ -6459,3 +6459,87 @@ begin
 end $$;
 revoke all on function mes_bandes_annonces(text) from public, anon;
 grant execute on function mes_bandes_annonces(text) to authenticated;
+
+-- =====================================================================
+-- 143. ANNIVERSAIRES DES ÉLÈVES SUR L'APPLICATION DES PARENTS (2026-12-18)
+-- Demande du fondateur : annoncer à tous les parents, bien en évidence,
+-- l'anniversaire de chaque élève. Choix du fondateur pour protéger les
+-- enfants : PRÉNOM + INITIALE du nom et la classe (« Ange K. — CE1 »),
+-- jamais l'âge ni l'année de naissance ; annonce le JOUR MÊME seulement ;
+-- un parent (ou l'école) peut REFUSER l'annonce pour son enfant.
+-- La liste n'est lue que par une fonction : aucun parent ne lit la table
+-- des élèves ni les dates de naissance des autres enfants.
+-- =====================================================================
+create table if not exists anniversaires_refus (
+  eleve_id uuid primary key references eleves(id) on delete cascade,
+  ecole_id uuid not null references ecoles(id) on delete cascade,
+  par uuid,
+  created_at timestamptz not null default now()
+);
+alter table anniversaires_refus enable row level security;
+revoke all on anniversaires_refus from anon, authenticated;
+
+-- Anniversaires d'aujourd'hui (heure d'Abidjan) dans l'école de la personne connectée.
+-- Né un 29 février : fêté le 28 février les années non bissextiles.
+create or replace function anniversaires_du_jour()
+returns table (libelle text, classe text)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_ecole uuid := mon_ecole_id();
+  v_j date := (now() at time zone 'Africa/Abidjan')::date;
+  v_bissextile boolean;
+begin
+  if auth.uid() is null or v_ecole is null or not coalesce(double_verification_ok(), false) then raise exception 'Accès refusé'; end if;
+  if coalesce(est_parent(), false) then
+    -- seul un parent déjà relié à un enfant de l'école (validé par l'école) voit la liste
+    if not exists (select 1 from parents_eleves pe join eleves e on e.id = pe.eleve_id
+                   where pe.parent_profile_id = auth.uid() and e.ecole_id = v_ecole) then return; end if;
+  elsif not coalesce(est_perso_admin(), false) then
+    raise exception 'Accès refusé';
+  end if;
+  v_bissextile := extract(day from make_date(extract(year from v_j)::int, 3, 1) - 1) = 29;
+  return query
+    select initcap(split_part(btrim(e.prenom), ' ', 1)) || ' ' || upper(left(btrim(e.nom), 1)) || '.',
+           coalesce(c.nom, '')
+    from eleves e left join classes c on c.id = e.classe_id
+    where e.ecole_id = v_ecole and e.statut = 'Actif' and e.date_naissance is not null
+      and not exists (select 1 from anniversaires_refus r where r.eleve_id = e.id)
+      and (to_char(e.date_naissance, 'MM-DD') = to_char(v_j, 'MM-DD')
+           or (not v_bissextile and to_char(e.date_naissance, 'MM-DD') = '02-29' and to_char(v_j, 'MM-DD') = '02-28'))
+    order by c.nom nulls last, 1;
+end $$;
+revoke all on function anniversaires_du_jour() from public, anon;
+grant execute on function anniversaires_du_jour() to authenticated;
+
+-- Mes enfants dont l'anniversaire n'est PAS annoncé (pour cocher la case du profil).
+create or replace function mes_anniversaires_refuses()
+returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select r.eleve_id from anniversaires_refus r
+  join parents_eleves pe on pe.eleve_id = r.eleve_id and pe.parent_profile_id = auth.uid()
+$$;
+revoke all on function mes_anniversaires_refuses() from public, anon;
+grant execute on function mes_anniversaires_refuses() to authenticated;
+
+-- Annoncer (true) ou ne pas annoncer (false) l'anniversaire d'un enfant.
+-- Permis au parent relié à l'enfant, ou à l'administration de son école.
+create or replace function regler_anniversaire(p_eleve uuid, p_annoncer boolean)
+returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare v_ecole uuid;
+begin
+  if auth.uid() is null or not coalesce(double_verification_ok(), false) then raise exception 'Accès refusé'; end if;
+  select ecole_id into v_ecole from eleves where id = p_eleve;
+  if v_ecole is null then raise exception 'Élève introuvable'; end if;
+  if not (coalesce(est_parent_de(p_eleve), false) or (coalesce(est_perso_admin(), false) and v_ecole = mon_ecole_id())) then
+    raise exception 'Accès refusé';
+  end if;
+  if p_annoncer then
+    delete from anniversaires_refus where eleve_id = p_eleve;
+  else
+    insert into anniversaires_refus (eleve_id, ecole_id, par) values (p_eleve, v_ecole, auth.uid())
+    on conflict (eleve_id) do update set par = excluded.par, created_at = now();
+  end if;
+end $$;
+revoke all on function regler_anniversaire(uuid, boolean) from public, anon;
+grant execute on function regler_anniversaire(uuid, boolean) to authenticated;
