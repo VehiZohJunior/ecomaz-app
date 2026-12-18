@@ -3069,6 +3069,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.18-1', nouveautes: {
+    commun: [ '📱 Affichage sur téléphone soigné : les textes posés sur la photo de fond sont maintenant sur un panneau lisible.' ],
+    parent: [ '📱 Le nom de l’école en haut ne se coupe plus en plein mot.' ], portier: [],
+    personnel: [ '📱 Sur téléphone, le titre de chaque écran est plus lisible en haut (le bouton « Aa » est dans le menu, « Taille du texte »), et le menu ouvert n’est plus caché par la bande d’annonce.' ],
+  } },
   { version: '2026.12.06-2', nouveautes: {
     commun: [],
     parent: [], portier: [],
@@ -6992,7 +6997,7 @@ function renderPublication(p){
 function renderFilContenu(){
   const f = DB.fil;
   if(!f || !f.charge) return '<div class="hint">Chargement des publications…</div>';
-  if(!f.pubs.length) return `<div class="empty-state"><div class="em-ic">📷</div>Aucune publication pour l’instant.${estGestionnaireFil() ? ' Publiez le premier événement ci-dessus.' : ' Les photos et vidéos des événements de l’école apparaîtront ici.'}</div>`;
+  if(!f.pubs.length) return `<div class="empty-state fil-vide"><div class="em-ic">📷</div>Aucune publication pour l’instant.${estGestionnaireFil() ? ' Publiez le premier événement ci-dessus.' : ' Les photos et vidéos des événements de l’école apparaîtront ici.'}</div>`;
   return f.pubs.map(renderPublication).join('') + (f.fin ? '' : `<div class="form-actions" style="justify-content:center;"><button class="btn secondary" onclick="chargerFil(true).then(rafraichirFil)">Voir plus de publications</button></div>`);
 }
 function rafraichirFil(){ const z = document.getElementById('filContenu'); if(z) z.innerHTML = renderFilContenu(); }
@@ -10960,7 +10965,7 @@ function renderPresencesEnseignants(){
   <div class="view active">
     <div class="panel">
       <div class="panel-head">
-        <div><h2>Pointage des enseignants</h2><div class="sub">Arrivée attendue : ${escapeHtml(DB.meta.heureArriveeAttendue || '—')}${taux!=null ? ` · Ponctualité sur 30 jours : <strong class="${taux>=90?'pens-ok':taux>=70?'':'pens-ko'}">${taux} %</strong>` : ''}</div></div>
+        <div><h2>Pointage des enseignants</h2><div class="sub">Arrivée attendue : ${escapeHtml(DB.meta.heureArriveeAttendue || '—')}${taux!=null ? ` · Ponctualité sur 30 jours : <strong class="${taux>=90?'pens-ok':taux>=70?'':'pens-ko'}">${taux}&nbsp;%</strong>` : ''}</div></div>
         <button class="btn secondary sm no-print" onclick="go('pointage-scan')">${icone('camera')} Scanner un badge</button>
       </div>
       <div class="segmente pens-onglets" role="tablist" aria-label="Affichage">${[['jour', 'Aujourd’hui'], ['journal', 'Journal'], ['alertes', `Alertes${nbAlertes ? ` (${nbAlertes > 9 ? '9+' : nbAlertes})` : ''}`]].map(([k, l]) => `<button type="button" role="tab" class="seg${onglet === k ? ' actif' : ''}" aria-selected="${onglet === k}" onclick="ui.filters.presEnsOnglet='${k}'; renderView('presences-enseignants')">${l}</button>`).join('')}</div>

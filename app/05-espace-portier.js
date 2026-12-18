@@ -154,6 +154,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.18-1', nouveautes: {
+    commun: [ '📱 Affichage sur téléphone soigné : les textes posés sur la photo de fond sont maintenant sur un panneau lisible.' ],
+    parent: [ '📱 Le nom de l’école en haut ne se coupe plus en plein mot.' ], portier: [],
+    personnel: [ '📱 Sur téléphone, le titre de chaque écran est plus lisible en haut (le bouton « Aa » est dans le menu, « Taille du texte »), et le menu ouvert n’est plus caché par la bande d’annonce.' ],
+  } },
   { version: '2026.12.06-2', nouveautes: {
     commun: [],
     parent: [], portier: [],

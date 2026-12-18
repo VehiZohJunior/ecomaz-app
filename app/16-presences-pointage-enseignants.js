@@ -84,7 +84,7 @@ function renderPresencesEnseignants(){
   <div class="view active">
     <div class="panel">
       <div class="panel-head">
-        <div><h2>Pointage des enseignants</h2><div class="sub">Arrivée attendue : ${escapeHtml(DB.meta.heureArriveeAttendue || '—')}${taux!=null ? ` · Ponctualité sur 30 jours : <strong class="${taux>=90?'pens-ok':taux>=70?'':'pens-ko'}">${taux} %</strong>` : ''}</div></div>
+        <div><h2>Pointage des enseignants</h2><div class="sub">Arrivée attendue : ${escapeHtml(DB.meta.heureArriveeAttendue || '—')}${taux!=null ? ` · Ponctualité sur 30 jours : <strong class="${taux>=90?'pens-ok':taux>=70?'':'pens-ko'}">${taux}&nbsp;%</strong>` : ''}</div></div>
         <button class="btn secondary sm no-print" onclick="go('pointage-scan')">${icone('camera')} Scanner un badge</button>
       </div>
       <div class="segmente pens-onglets" role="tablist" aria-label="Affichage">${[['jour', 'Aujourd’hui'], ['journal', 'Journal'], ['alertes', `Alertes${nbAlertes ? ` (${nbAlertes > 9 ? '9+' : nbAlertes})` : ''}`]].map(([k, l]) => `<button type="button" role="tab" class="seg${onglet === k ? ' actif' : ''}" aria-selected="${onglet === k}" onclick="ui.filters.presEnsOnglet='${k}'; renderView('presences-enseignants')">${l}</button>`).join('')}</div>

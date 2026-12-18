@@ -3294,3 +3294,43 @@ body.fond-actif .nav-tuiles .nav-tuile.active{ background:color-mix(in srgb, var
 body.fond-actif .nav-tuiles .nav-group{ justify-self:start; width:fit-content; padding:4px 12px; border-radius:999px; color:var(--text); background:var(--fe-verre); border:1px solid var(--fe-verre-bord);
   -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
 body.fond-actif .sidebar-footer{ padding:10px; border-radius:16px; background:var(--fe-verre); border:1px solid var(--fe-verre-bord); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+
+/* ---------- Affichage téléphone : finitions (18/12/2026) ----------
+   Vérification des 80 écrans à 360 px de large. */
+/* 1. Barre du haut du personnel : le titre gagne de la place (le bouton « Aa » reste dans le menu, « Taille du texte ») */
+@media (max-width:480px){
+  body:not(.theme-parent):not(.theme-portier) .topbar .texte-toggle:not(.texte-toggle-menu){ display:none !important; }
+  body:not(.theme-parent):not(.theme-portier) .topbar{ column-gap:4px; padding-left:12px; padding-right:12px; }
+  body:not(.theme-parent):not(.theme-portier) .topbar h1{ font-size:17px; }
+}
+/* 2. Menu ouvert sur téléphone : il commence sous la bande d'annonce (le bouton « Retour » n'est plus caché) */
+@media (max-width:900px){
+  body:has(> #bandeAnnonce) .sidebar{ top:46px; height:calc(100% - 46px); }
+}
+/* 3. Textes posés directement sur la photo : sur un panneau de verre, bien lisibles */
+body.fond-actif .svc-intro, body.fond-actif .svc-titre, body.fond-actif .parent-greeting, body.fond-actif .dbr-ligne-tete,
+body.fond-actif .view > .groupe-tete{
+  width:fit-content; max-width:100%; box-sizing:border-box; padding:8px 14px; border-radius:16px; color:var(--text);
+  background:var(--fe-verre); border:1px solid var(--fe-verre-bord); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); }
+body.fond-actif .view > .groupe-tete{ width:auto; border-bottom:1px solid var(--fe-verre-bord); }
+body.fond-actif .dbr-ligne-tete span, body.fond-actif .view > .groupe-tete span, body.fond-actif .svc-intro{ color:var(--text-dim); }
+body.fond-actif .view > .empty-state, body.fond-actif .view > div:not([class]) > .empty-state, body.fond-actif .fil-vide{
+  border-radius:18px; color:var(--text); background:var(--fe-verre); border:1px solid var(--fe-verre-bord); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+/* 4. En-tête des parents : le nom de l'école se termine par « … » au lieu d'être coupé net */
+body.theme-parent .topbar h1 .pt-marque{ display:flex; max-width:100%; }
+/* 5. Aperçu de la direction : le nom de l'école n'est plus coupé au milieu d'un mot */
+.ph-ecole{ flex:1 1 auto; }
+.ph-ecole strong{ overflow-wrap:normal; word-break:normal; }
+@media (max-width:420px){
+  .ph-cadenas-pill{ padding:0 11px; }
+  .ph-cadenas-pill > span{ display:none; }
+  .ph-ecole small{ font-size:11px; letter-spacing:.04em; }
+}
+/* 6. Boutons du grand cadre (Encaisser / Rapport du mois…) : texte plus compact sur petit écran */
+@media (max-width:420px){ .hero-btn{ font-size:14px; line-height:1.15; gap:5px; } .hero-btn .ico{ width:16px; height:16px; } }
+/* 7. Zones à toucher : bouton « œil », cases à cocher et pastille « Nouveau » */
+.hero-oeil{ width:36px; height:36px; }
+:where(input[type="checkbox"], input[type="radio"]){ width:18px; height:18px; flex-shrink:0; accent-color:var(--primary); }   /* :where = ne remplace aucun style existant */
+.nav-tuile .svc-nouveau{ font-size:10px; }
+/* 8. Compteur de la barre « Valider l'appel » : passe à la ligne proprement */
+.cj-valider .appel-compteur{ flex:1 1 auto; min-width:0; line-height:1.3; }
