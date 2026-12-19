@@ -43,7 +43,7 @@ function renderAnnivContenu(){
     <div class="anniv-confettis" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
     <div class="anniv-tete">
       <span class="anniv-gateau" aria-hidden="true">🎂</span>
-      <div><p class="anniv-sur">Aujourd’hui à l’école</p><h2 class="anniv-titre">Joyeux anniversaire !</h2></div>
+      <div><p class="anniv-sur">Aujourd’hui à l’école</p><h2 class="anniv-titre">Joyeux anniversaire&nbsp;!</h2></div>
     </div>
     ${miens.length ? `<p class="anniv-moi">🎉 C’est aujourd’hui l’anniversaire de votre enfant ${miens.map(prenom).join(' et ')}&nbsp;!</p>` : ''}
     ${liste.length ? `<ul class="anniv-liste">${liste.map(a => `<li><strong>${escapeHtml(a.libelle)}</strong>${a.classe ? `<span>${escapeHtml(a.classe)}</span>` : ''}</li>`).join('')}</ul>

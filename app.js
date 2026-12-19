@@ -3073,6 +3073,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.19-1', nouveautes: {
+    commun: [ '📱 Sur téléphone, les notifications et les messages (la cloche) s’ouvrent de nouveau bien en bas de l’écran, entièrement visibles.' ],
+    parent: [], portier: [],
+    personnel: [ '📱 Sur téléphone, la liste des personnes connectées s’ouvre de nouveau en entier, et la pastille rouge « 0 » ne s’affiche plus quand il n’y a aucun message non lu.' ],
+  } },
   { version: '2026.12.18-2', nouveautes: {
     commun: [],
     parent: [ '🎂 Les anniversaires des élèves sont annoncés le jour même en haut de l’accueil (prénom, initiale et classe, jamais l’âge). Dans « Mon profil », vous pouvez choisir de ne pas annoncer celui de votre enfant.' ], portier: [],
@@ -19125,7 +19130,7 @@ function renderAnnivContenu(){
     <div class="anniv-confettis" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
     <div class="anniv-tete">
       <span class="anniv-gateau" aria-hidden="true">🎂</span>
-      <div><p class="anniv-sur">Aujourd’hui à l’école</p><h2 class="anniv-titre">Joyeux anniversaire !</h2></div>
+      <div><p class="anniv-sur">Aujourd’hui à l’école</p><h2 class="anniv-titre">Joyeux anniversaire&nbsp;!</h2></div>
     </div>
     ${miens.length ? `<p class="anniv-moi">🎉 C’est aujourd’hui l’anniversaire de votre enfant ${miens.map(prenom).join(' et ')}&nbsp;!</p>` : ''}
     ${liste.length ? `<ul class="anniv-liste">${liste.map(a => `<li><strong>${escapeHtml(a.libelle)}</strong>${a.classe ? `<span>${escapeHtml(a.classe)}</span>` : ''}</li>`).join('')}</ul>

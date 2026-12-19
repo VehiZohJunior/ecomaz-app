@@ -2703,6 +2703,8 @@ tbody td input.champ-a-verifier, tbody td select.champ-a-verifier, .nt-note.cham
 .pc-compte{ position:absolute; bottom:-4px; right:-6px; min-width:18px; height:18px; padding:0 4px; border-radius:var(--r-pill); background:var(--success); color:#fff; font-size:var(--fs-xs); font-weight:800; display:flex; align-items:center; justify-content:center; line-height:1; border:2px solid var(--surface-1); }
 .pc-panneau{ position:absolute; top:46px; right:0; width:340px; max-width:90vw; max-height:min(520px, 75vh); overflow-y:auto; background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-card); box-shadow:var(--shadow-3); z-index:90; padding:var(--sp-3); animation:fadeIn var(--dur) var(--ease); }
 .pc-panneau[hidden]{ display:none; }
+/* Pastilles « 0 » : cachées pour de bon (display:flex l'emportait sur l'attribut hidden) */
+.bulle-badge[hidden], .pc-compte[hidden]{ display:none; }
 .pc-panneau .cn-tete{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
 .pc-panneau .cn-fermer{ border:0; background:none; font-size:18px; cursor:pointer; color:var(--text-dim); min-width:36px; min-height:36px; }
 .pc-groupe{ margin:0 0 8px; }
@@ -2741,6 +2743,8 @@ tbody td input.champ-a-verifier, tbody td select.champ-a-verifier, .nt-note.cham
 .pc-saisie .btn{ min-height:48px; }
 @media (max-width:900px){
   .pc-panneau{ position:fixed; top:auto; bottom:0; left:0; right:0; width:auto; max-width:none; max-height:78vh; border-radius:16px 16px 0 0; z-index:300; }
+  .pc-panneau{ padding-bottom:calc(var(--sp-3) + env(safe-area-inset-bottom, 0px)); overscroll-behavior:contain; }
+  .centre-notif .cn-panneau{ overscroll-behavior:contain; }
 }
 
 /* ----- Rapports et téléchargements (26/11/2026) ----- */
@@ -3212,7 +3216,10 @@ body.fond-actif .login-gate{ background:transparent; }
 body.fond-actif .panel, body.fond-actif .login-card, body.fond-actif .card, body.fond-actif .app-services, body.fond-actif .tp-groupe .tp-tache{
   background:var(--fe-verre); border-color:var(--fe-verre-bord); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); }
 body.fond-actif .db-bonjour, body.fond-actif .portier-bonjour{ padding:12px 16px; border-radius:var(--r-lg, 18px); background:var(--fe-verre); border:1px solid var(--fe-verre-bord); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); }
-body.fond-actif .topbar{ background:var(--fe-verre); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+/* Le flou est porté par un calque ::before : un flou posé sur la barre elle-même enfermerait les panneaux
+   « fixes » qu'elle contient (cloche, personnes connectées), qui s'ouvraient alors hors de l'écran sur téléphone. */
+body.fond-actif .topbar{ background:transparent; }
+body.fond-actif .topbar::before{ content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:var(--fe-verre); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
 @media (prefers-reduced-motion: reduce){ #fondEcran .fe-photo.fe-anime{ animation:none; } #fondEcran{ transition:none; } }
 @media print{ #fondEcran{ display:none !important; } body.fond-actif{ background:#fff; } }
 

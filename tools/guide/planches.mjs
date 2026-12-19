@@ -6,7 +6,7 @@ import { readdirSync, mkdirSync, readFileSync } from "node:fs";
 const ICI = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(ICI, '..', 'captures', 'package.json'));
 const { chromium } = require('playwright-core');
-const D = join(ICI, 'mobile'); const P = join(D, 'planches'); mkdirSync(P, { recursive: true });
+const D = process.argv[2] || join(ICI, 'mobile'); const P = join(D, 'planches'); mkdirSync(P, { recursive: true });
 const imgs = readdirSync(D).filter(f => f.endsWith('.png')).sort();
 let nav; try { nav = await chromium.launch({ channel: 'msedge' }); } catch { nav = await chromium.launch({ channel: 'chrome' }); }
 const p = await nav.newPage({ viewport: { width: 1480, height: 1640 } });
