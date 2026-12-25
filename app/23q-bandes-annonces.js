@@ -14,7 +14,7 @@ const ESPACES_ANNONCE = [
   ['portier', 'Portier', 'L’interface du portier'],
 ];
 const STYLES_ANNONCE = { info: '📣 Information', fete: '🎉 Fête', important: '⚠️ Important' };
-const bdan = { liste: [], minuterie: null, gestion: [], affiche: undefined, edition: null };
+const bdan = { liste: [], minuterie: null, gestion: [], affiche: undefined, edition: null, charge: false };
 
 function espaceAnnonceCourant(){
   if(window.__apercuDirection === 'parent' || ui.role === 'parent') return 'parents';
@@ -22,17 +22,42 @@ function espaceAnnonceCourant(){
   if(ui.role === 'enseignant') return 'enseignants';
   return 'administration';
 }
+// 25/12/2026 — demande du fondateur : dans la console des parents, les annonces s'actualisent
+// toutes seules (nouvelle annonce, annonce modifiée ou retirée) : vérification toutes les 30 s
+// quand l'écran est allumé, et tout de suite au retour sur l'application. Les autres interfaces
+// gardent 5 min. La bande n'est redessinée que si une annonce a changé (le défilement ne saute pas).
+function delaiBandeAnnonce(){ return espaceAnnonceCourant() === 'parents' ? 30000 : 5 * 60000; }
 async function chargerBandeAnnonce(){
   if(!session || !session.userId) return;
+  const avant = JSON.stringify(bdan.liste);
+  let ok = true;
   try{
     const { data, error } = await sb.rpc('mes_bandes_annonces', { p_espace: espaceAnnonceCourant() });
     if(error) throw error;
     bdan.liste = data || [];
-  }catch(_e){ bdan.liste = []; }
-  afficherBandeAnnonce();
-  clearInterval(bdan.minuterie);
-  bdan.minuterie = setInterval(() => { if(!document.hidden) chargerBandeAnnonce(); }, 5 * 60000);
+  }catch(_e){ ok = false; }   // réseau coupé : on garde les annonces déjà affichées
+  if(!ok && bdan.charge) { programmerBandeAnnonce(); return; }
+  if(!ok) bdan.liste = [];
+  const premier = !bdan.charge;
+  const change = premier || JSON.stringify(bdan.liste) !== avant;
+  bdan.charge = true;
+  if(change){
+    afficherBandeAnnonce();
+    if(typeof rafraichirBulles === 'function') rafraichirBulles();
+    // Nouvelle annonce pendant que le parent regarde l'écran : petit message discret
+    if(!premier && espaceAnnonceCourant() === 'parents'){
+      const anciens = new Set((JSON.parse(avant) || []).map(a => a.id + '|' + a.titre + '|' + (a.message || '')));
+      const nouvelle = bdan.liste.find(a => !anciens.has(a.id + '|' + a.titre + '|' + (a.message || '')));
+      if(nouvelle && typeof toast === 'function') toast('📣 ' + nouvelle.titre);
+    }
+  }
+  programmerBandeAnnonce();
 }
+function programmerBandeAnnonce(){
+  clearInterval(bdan.minuterie);
+  bdan.minuterie = setInterval(() => { if(!document.hidden) chargerBandeAnnonce(); }, delaiBandeAnnonce());
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden && bdan.minuterie) chargerBandeAnnonce(); });
 function cleFermeture(){ return 'ecomaz_bande_fermee_' + bdan.liste.map(a => a.id).join('_'); }
 function afficherBandeAnnonce(){
   let b = document.getElementById('bandeAnnonce');

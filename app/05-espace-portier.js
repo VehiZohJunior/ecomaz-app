@@ -154,6 +154,10 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.25-3', nouveautes: {
+    commun: [], parent: [ '📣 Les annonces de l’école s’actualisent toutes seules : une nouvelle annonce apparaît en quelques secondes, sans recharger l’application.' ], portier: [],
+    personnel: [ '📣 Console des parents : les annonces publiées ou retirées s’y mettent à jour automatiquement (moins de 30 secondes).' ],
+  } },
   { version: '2026.12.25-2', nouveautes: {
     commun: [ '📱 Notifications et messages : sur petit téléphone, le chiffre de chaque onglet est toujours bien placé sous son nom.' ], parent: [], portier: [],
     personnel: [ '💬 Discussions entre collègues : la zone d’écriture s’agrandit quand vous écrivez un long message.' ],
