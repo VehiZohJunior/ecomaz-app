@@ -146,7 +146,7 @@ async function pcOuvrirDiscussion(id){
     <div class="pc-fil" id="pcFil" aria-live="polite"><p class="pc-vide">Chargement…</p></div>
     <form class="pc-saisie" onsubmit="event.preventDefault(); pcEnvoyer()">
       <textarea id="pcTexte" rows="2" maxlength="2000" placeholder="Écrire un message…" aria-label="Votre message"
-        onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); pcEnvoyer(); }"></textarea>
+        oninput="pcAjusterSaisie(this)" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); pcEnvoyer(); }"></textarea>
       <button type="submit" class="btn" id="pcEnvoyerBtn">Envoyer</button>
     </form>`);
   setTimeout(() => { const t = document.getElementById('pcTexte'); if(t) t.focus(); }, 50);
@@ -185,6 +185,8 @@ async function pcChargerFil(defiler){
   }
 }
 
+// La zone d'écriture grandit avec le texte (jusqu'à 5 lignes environ), puis défile
+function pcAjusterSaisie(t){ if(!t) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 140) + 'px'; }
 async function pcEnvoyer(){
   const t = document.getElementById('pcTexte'); if(!t || pc.envoiEnCours) return;
   const texte = t.value.trim(); if(!texte) return;
@@ -193,7 +195,7 @@ async function pcEnvoyer(){
   try{
     const { error } = await sb.from('messages_personnel').insert({ ecole_id: session.ecoleId, expediteur_id: session.userId, destinataire_id: pc.convAvec, contenu: texte });
     if(error) throw error;
-    t.value = '';
+    t.value = ''; pcAjusterSaisie(t);
     await pcChargerFil(true);
   }catch(e){
     toast(typeof erreurReseau === 'function' && erreurReseau(e) ? 'Pas de connexion : message non envoyé, réessayez.' : 'Message non envoyé.');
