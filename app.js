@@ -209,7 +209,7 @@ const VIEW_TITLES = {
   'registre-notes': 'Registre des notes du jour',
   'appels-groupes': 'Appels : cantine, activités, renforcement',
   permissions: 'Demandes de permission',
-  'console-parent': 'Console des parents (aperçu)',
+  'console-parent': 'Console des parents',
   'console-portier': 'Interface Portier',
   'mes-taches': 'Mes tâches',
   'bandes-annonces': 'Bandes annonces',
@@ -849,6 +849,11 @@ function estIntituleTechnique(nom){
     || /(^|\s)(test|essai|d[ée]mo)(\s|$)/i.test(nom);
 }
 function signatureAuteur(){
+  // Direction dans la console parent : l'action est signée au nom de la direction, jamais d'un parent
+  if(window.__apercuDirection === 'parent'){
+    const n = String(session.nomAppel || '').trim() || (estIntituleTechnique(session.nomComplet) ? '' : String(session.nomComplet || '').trim());
+    return n ? `${n} (direction)` : 'La direction';
+  }
   const nom = String(session.nomAppel || '').trim() || (estIntituleTechnique(session.nomComplet) ? '' : String(session.nomComplet || '').trim());
   if(nom) return nom;
   const roles = { direction:'La direction', fondation:'La fondation', secretariat:'Le secrétariat', enseignant:'L’enseignant(e)', portier:'Le portier', parent:'Parent' };
@@ -1609,7 +1614,7 @@ function enterAppParent(){
     <span class="pt-textes"><span class="pt-sur">EcoMaZ Parents</span><span class="pt-ecole">${escapeHtml(DB.meta.nomEcole || '')}</span></span></span>
     <span class="sr-only">${escapeHtml(window.ESPACE_FIXE ? nomApplication() : 'Espace Parent')}</span>`;
   const pill = $('#topbarPill');
-  pill.innerHTML = `<span class="pc-voyant vert parent-voyant" title="Connecté(e) : l’école voit que vous êtes là" aria-label="Connecté(e)"></span>${apercuParentDirection() ? 'Aperçu de la direction' : escapeHtml(session.nomComplet||'')} <button class="btn secondary sm" style="margin-left:10px;" onclick="logoutRole()">🔒 Déconnexion</button>`;
+  pill.innerHTML = `<span class="pc-voyant vert parent-voyant" title="Connecté(e) : l’école voit que vous êtes là" aria-label="Connecté(e)"></span>${apercuParentDirection() ? 'Direction — accès total' : escapeHtml(session.nomComplet||'')} <button class="btn secondary sm" style="margin-left:10px;" onclick="logoutRole()">🔒 Déconnexion</button>`;
   rafraichirBulles();
   $('#viewContainer').innerHTML = renderParentDashboard();
   let nav = document.getElementById('parentNav');
@@ -2266,7 +2271,6 @@ function choisirEnfantAujourdhui(id){
   if(z) z.outerHTML = renderAujourdhuiParent(DB.eleves || []);
 }
 function renderParentDashboard(){
-  if(window.__apercuDirection === 'parent' && !apercuDir.choisi) return renderChoixEleveApercu();
   const mesEnfants = DB.eleves || [];
   if(!mesEnfants.length){
     return `<div class="view active">
@@ -2327,7 +2331,7 @@ function renderCaseConfidentielle(mesEnfants){
   return `<button type="button" class="case-confidentielle${ouvert ? ' ouverte' : ''}" id="caseConfidentielle" onclick="basculerConfidentiel()" aria-expanded="${ouvert}">
     <span class="cc-cadenas" aria-hidden="true">${window.EmIcones ? EmIcones.svg(ouvert ? 'lock-open' : 'lock-keyhole') : '🔒'}</span>
     <span class="cc-texte"><strong>${ouvert ? 'Masquer mon information confidentielle' : 'Je clique ici pour voir mon information confidentielle'}</strong>
-      <small>L’information de ${mesEnfants.length > 1 ? 'mes enfants' : 'mon enfant'} (${escapeHtml(noms)}) : moi seul la vois</small></span>
+      <small>${apercuParentDirection() ? `L’information de tous les élèves de l’école (${mesEnfants.length}) : accès de la direction` : `L’information de ${mesEnfants.length > 1 ? 'mes enfants' : 'mon enfant'} (${escapeHtml(noms)}) : moi seul la vois`}</small></span>
     ${n ? `<span class="cc-compteur" aria-label="${n} nouvelle${n > 1 ? 's' : ''} information${n > 1 ? 's' : ''} personnelle${n > 1 ? 's' : ''}">${n > 9 ? '9+' : n}</span>` : ''}
     <span class="cc-fleche" aria-hidden="true">${ouvert ? '▲' : '▼'}</span>
   </button>`;
@@ -2625,12 +2629,13 @@ function renderContactEcole(){
   </section>`;
 }
 function ouvrirProfilParent(){
-  const enfants = (DB.eleves||[]).map(e => `<li>${escapeHtml(eleveFullName(e))} — ${escapeHtml(classeName(e.classeId))}</li>`).join('');
+  const enfants = apercuParentDirection() ? `<li>Tous les élèves de l’école : ${(DB.eleves || []).length}</li>`
+    : (DB.eleves||[]).map(e => `<li>${escapeHtml(eleveFullName(e))} — ${escapeHtml(classeName(e.classeId))}</li>`).join('');
   openModal('Mon profil', `
     <div class="profil-parent">
-      <div class="profil-nom">${apercuParentDirection() ? 'Aperçu de la direction — ce n’est pas un compte parent' : escapeHtml(session.nomComplet || '')}</div>
+      <div class="profil-nom">${apercuParentDirection() ? 'Direction — accès total (vos actions sont signées « direction »)' : escapeHtml(session.nomComplet || '')}</div>
       <div class="hint">${escapeHtml(nomApplication())}</div>
-      ${enfants ? `<div class="profil-sous">${apercuParentDirection() ? 'Élève affiché dans l’aperçu (aucun lien avec votre compte)' : 'Enfant(s) relié(s)'}</div><ul class="profil-enfants">${enfants}</ul>` : ''}
+      ${enfants ? `<div class="profil-sous">${apercuParentDirection() ? 'Élèves visibles' : 'Enfant(s) relié(s)'}</div><ul class="profil-enfants">${enfants}</ul>` : ''}
       ${window.choisirTailleTexte ? `<div class="profil-sous">Taille du texte</div>
       <div class="segmente profil-texte" role="group" aria-label="Taille du texte">${[['normal', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']].map(([v, l]) => `<button type="button" class="seg${(window.tailleTexteActuelle ? window.tailleTexteActuelle() : 'normal') === v ? ' actif' : ''}" onclick="choisirTailleTexte('${v}'); this.parentElement.querySelectorAll('.seg').forEach(b => b.classList.toggle('actif', b === this))">${l}</button>`).join('')}</div>` : ''}
       ${renderReglageAnniversaire()}
@@ -3073,6 +3078,10 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.25-1', nouveautes: {
+    commun: [], parent: [], portier: [],
+    personnel: [ '🎩 Direction : accès total à la console des parents. Elle s’ouvre avec tous les élèves de l’école, et vous pouvez agir (absence, objet perdu, permission, document, message, applaudir…). Vos actions sont signées « direction », jamais au nom d’un parent. Seul le paiement en ligne reste réservé aux parents.' ],
+  } },
   { version: '2026.12.19-1', nouveautes: {
     commun: [ '📱 Sur téléphone, les notifications et les messages (la cloche) s’ouvrent de nouveau bien en bas de l’écran, entièrement visibles.' ],
     parent: [], portier: [],
@@ -18074,7 +18083,6 @@ async function chargerPhotos(liste){
 
 /* ------------------------------ Mon avatar ------------------------------ */
 async function installerMonAvatar(){
-  if(window.__apercuDirection === 'parent') return; // aperçu : la direction n'est pas le parent affiché
   if(!session.userId) return;
   const droite = document.querySelector('.topbar-right'); if(!droite) return;
   let b = document.getElementById('monAvatarBtn');
@@ -18203,12 +18211,11 @@ async function phRetirer(){
    l'application principale, à l'interface Portier et à la console Parent.
    - Portier : la direction l'utilise réellement (signaler une arrivée, voir
      les sorties autorisées) — règle serveur : schema.sql section 136.
-   - Console Parent : APERÇU en lecture seule. La direction choisit un élève
-     et voit la console comme ses parents ; aucune action n'est envoyée à la
-     place d'un parent (paiement, absence, permission…).
+   - Console Parent : ACCÈS TOTAL depuis le 25/12/2026 (tous les élèves, actions
+     signées par la direction ; seul le paiement en ligne reste aux parents).
    Entrée : app/07 entrerSelonRole (window.__apercuDirection = 'parent' | 'portier').
    ===================================================================== */
-const apercuDir = { eleves: null, choisi: null, base: null, recherche: '', classe: null };
+const apercuDir = { eleves: null, base: null };
 
 function lienInterface(page){
   const id = session.ecoleId || (DB && DB.meta && DB.meta.id) || '';
@@ -18220,160 +18227,62 @@ function ouvrirInterface(qui){
   else location.href = 'index.html';
 }
 
-/* ------------------------- Lecture seule (aperçu parent) ------------------------- */
-const MSG_APERCU = 'Aperçu de la direction : cette action est réservée aux parents.';
-function erreurApercu(){ return { message: MSG_APERCU, code: 'apercu' }; }
-// Objet « requête » qui accepte tous les enchaînements (.select().eq()…) et finit en erreur
-function requeteBloquee(){
-  const resultat = { data: null, error: erreurApercu(), count: null, status: 403 };
-  const p = new Proxy(function(){}, {
-    get(_t, prop){
-      if(prop === 'then') return (ok, ko) => { toast(MSG_APERCU); return Promise.resolve(resultat).then(ok, ko); };
-      return () => p;
-    },
-    apply(){ return p; },
-  });
-  return p;
-}
-function activerLectureSeuleApercu(){
+/* ------------------- Accès total de la direction (25/12/2026) -------------------
+   Demande du fondateur : « accès total à la console parent, pas un accès limité ».
+   - La console s'ouvre directement avec TOUS les élèves de l'école (plus d'écran de choix).
+   - La direction peut agir (absence, objet perdu, permission, document, message, applaudir…) :
+     chaque action est enregistrée sous SON compte et signée « (direction) », jamais au nom
+     d'un parent — règles serveur : schema.sql section 144.
+   - Seul le paiement en ligne reste réservé aux parents (c'est leur argent). */
+const MSG_PAIEMENT_PARENTS = 'Le paiement en ligne est réservé aux parents.';
+function activerLimitesApercu(){
   if(sb.__apercuActif) return;
   sb.__apercuActif = true;
-  const from = sb.from.bind(sb);
-  sb.from = (table) => {
-    const b = from(table);
-    ['insert', 'update', 'upsert', 'delete'].forEach(m => { b[m] = () => requeteBloquee(); });
-    return b;
-  };
+  // L'abonnement aux notifications des parents n'a pas de sens pour le compte de la direction
   const rpc = sb.rpc.bind(sb);
-  const ECRITURE = /^(applaudir|enregistrer|creer|definir|marquer|repondre|signaler_(?!presence)|utiliser|payer|annuler|valider|envoyer|supprimer|modifier|demander|lier|relier|ajouter)/;
-  sb.rpc = (nom, args, o) => ECRITURE.test(nom) ? requeteBloquee() : rpc(nom, args, o);
+  sb.rpc = (nom, args, o) => nom === 'enregistrer_abonnement_push'
+    ? Promise.resolve({ data: null, error: { message: 'Notifications réservées aux comptes parents.', code: 'apercu' } })
+    : rpc(nom, args, o);
   if(sb.functions && sb.functions.invoke){
-    sb.functions.invoke = async () => { toast(MSG_APERCU); return { data: null, error: erreurApercu() }; };
+    const invoke = sb.functions.invoke.bind(sb.functions);
+    sb.functions.invoke = async (nom, o) => {
+      if(nom === 'initier-paiement-en-ligne'){ toast(MSG_PAIEMENT_PARENTS); return { data: null, error: { message: MSG_PAIEMENT_PARENTS, code: 'apercu' } }; }
+      return invoke(nom, o);
+    };
   }
 }
 
-/* ------------------------- Aperçu confidentiel (01/12/2026) -------------------------
-   Demande du fondateur : les informations d'un enfant (scolarité, santé, vie, conduite,
-   notes…) ne doivent jamais s'afficher d'office. L'aperçu s'ouvre sur un écran neutre ;
-   la direction choisit un élève par une recherche ou par classe, et SEULES les données de
-   cet élève sont alors montrées. Rien n'est retenu d'une ouverture à l'autre.
-   Les données chargées pour l'aperçu restent dans apercuDir.base (jamais affichées
-   telles quelles) : la console ne reçoit qu'une copie filtrée sur l'élève choisi. */
-const COLLECTIONS_COMMUNES = new Set(['classes', 'tableauHonneur', 'actualitesAffichage', 'menusCantine', 'applaudissements', 'annoncesHoraires', 'horairesAnnonces', 'meta']);
-function filtrerDBApercu(id){
-  const base = apercuDir.base || {}, e = id ? (base.eleves || []).find(x => x.id === id) : null, cl = e ? e.classeId : null;
-  const D = {};
-  const garder = r => {
-    if(!r || typeof r !== 'object') return !!e;
-    if(r.destinataireType === 'enseignant' || r.destinataireRole === 'Enseignant') return false;   // messages destinés au personnel
-    if('eleveId' in r) return !!e && r.eleveId === id;
-    if(Array.isArray(r.eleveIds)) return !!e && r.eleveIds.includes(id);
-    if(Array.isArray(r.classeIds)) return !r.classeIds.length || (!!cl && r.classeIds.includes(cl));
-    if('classeId' in r) return !r.classeId || (!!cl && r.classeId === cl);
-    return !!e;
-  };
+// Données de la console : tous les élèves, sans les messages destinés au personnel enseignant
+function filtrerDBApercu(){
+  const base = apercuDir.base || {}, D = {};
+  const garder = r => !(r && typeof r === 'object' && (r.destinataireType === 'enseignant' || r.destinataireRole === 'Enseignant'));
   Object.keys(base).forEach(k => {
     const v = base[k];
-    if(k === 'eleves') D.eleves = e ? [e] : [];
-    else if(COLLECTIONS_COMMUNES.has(k) || !v || typeof v !== 'object') D[k] = v;
+    if(k === 'eleves') D.eleves = apercuDir.eleves || [];
     else if(Array.isArray(v)) D[k] = v.filter(garder);
-    else if(k === 'bulletinsComments'){ D[k] = {}; if(e) Object.keys(v).forEach(c => { if(c.startsWith(id + '_')) D[k][c] = v[c]; }); }
-    else D[k] = e ? v : (Array.isArray(v) ? [] : {});
+    else D[k] = v;
   });
   return D;
 }
 function preparerApercuParent(){
-  activerLectureSeuleApercu();
-  // Déconnexion depuis l'aperçu : on recharge (la lecture seule ne doit pas survivre à un autre compte)
+  activerLimitesApercu();
+  // Déconnexion depuis la console : on recharge (les réglages de la direction ne doivent pas survivre à un autre compte)
   window.logoutRole = async () => { try{ await deconnexion(); }catch(_e){} location.href = 'index.html'; };
   apercuDir.base = DB;
   apercuDir.eleves = (DB.eleves || []).filter(e => e.statut === 'Actif' || !e.statut)
     .sort((a, b) => String(a.nom).localeCompare(String(b.nom)) || String(a.prenom).localeCompare(String(b.prenom)));
-  apercuDir.choisi = null; apercuDir.recherche = ''; apercuDir.classe = null;
   try{ sessionStorage.removeItem('ecomaz_apercu_eleve'); }catch(_e){}
-  DB = filtrerDBApercu(null);
-}
-function majConsoleApercu(){
-  $('#viewContainer').innerHTML = renderParentDashboard();
-  const nav = document.getElementById('parentNav'); if(nav && typeof renderNavParent === 'function') nav.innerHTML = renderNavParent('accueil');
-  afficherBandeauApercu();
-  window.scrollTo(0, 0);
-}
-function choisirEleveApercu(id){
-  if(!(apercuDir.eleves || []).some(e => e.id === id)) return;
-  apercuDir.choisi = id;
-  DB = filtrerDBApercu(id);
-  majConsoleApercu();
-}
-function fermerEleveApercu(){
-  apercuDir.choisi = null;
-  DB = filtrerDBApercu(null);
-  majConsoleApercu();
-}
-// Écran neutre de l'aperçu : aucun élève affiché tant que la direction n'en a pas choisi un
-function renderChoixEleveApercu(){
-  const q = (apercuDir.recherche || '').trim().toLowerCase();
-  const classes = (apercuDir.base && apercuDir.base.classes || []).filter(c => (apercuDir.eleves || []).some(e => e.classeId === c.id));
-  const nomClasse = id => { const c = classes.find(x => x.id === id); return c ? c.nom : ''; };
-  let liste = [];
-  if(q.length >= 2) liste = (apercuDir.eleves || []).filter(e => `${e.nom} ${e.prenom} ${e.prenom} ${e.nom}`.toLowerCase().includes(q)).slice(0, 20);
-  else if(apercuDir.classe) liste = (apercuDir.eleves || []).filter(e => e.classeId === apercuDir.classe);
-  const ligne = e => `<li><button type="button" class="ap-eleve" onclick="choisirEleveApercu('${e.id}')">
-      <span class="ap-ini" aria-hidden="true">${escapeHtml(((e.prenom || '?')[0] || '?').toUpperCase())}</span>
-      <span class="ap-id"><strong>${escapeHtml(e.nom + ' ' + e.prenom)}</strong><small>${escapeHtml(nomClasse(e.classeId))}</small></span>
-      <span class="ap-ouvrir">Ouvrir ›</span></button></li>`;
-  const m = (apercuDir.base && apercuDir.base.meta) || {};
-  return `<div class="view active">
-  <section class="ph-heros ph-heros-dir" aria-labelledby="apTitre">
-    <div class="ph-fond" aria-hidden="true"><span class="ph-bulle b1"></span><span class="ph-bulle b2"></span><span class="ph-bulle b3"></span><span class="ph-grain"></span></div>
-    <div class="ph-haut em-rise" style="--i:0">
-      <span class="ph-logo" aria-hidden="true">${m.logo ? `<img src="${escapeHtml(m.logo)}" alt="">` : escapeHtml((m.nomEcole || 'E').trim().charAt(0))}</span>
-      <span class="ph-ecole"><small>Accès de la direction</small><strong>${escapeHtml(m.nomEcole || 'EcoMaZ')}</strong></span>
-      <span class="ph-connectes ph-cadenas-pill">${window.EmIcones ? EmIcones.svg('lock-keyhole') : '🔒'}<span>Confidentiel</span></span>
-    </div>
-    <div class="ph-grille">
-      <div class="ph-texte">
-        <p class="ph-date em-rise" style="--i:1">${escapeHtml(typeof dateLongueParent === 'function' ? dateLongueParent() : '')}</p>
-        <h1 id="apTitre" class="ph-titre em-rise" style="--i:2">Console des parents, <span class="ph-surligne">aperçu confidentiel</span></h1>
-        <p class="ph-sous em-rise" style="--i:3">Voyez la console exactement comme les parents d’un élève la voient. Tout reste fermé tant que vous n’avez pas choisi un élève.</p>
-        <ul class="ph-garanties em-rise" style="--i:4">
-          <li>${icone('shield')}Réservé à la direction</li><li>${icone('eye')}Lecture seule</li><li>${icone('lock')}Rien ne reste affiché</li>
-        </ul>
-      </div>
-      <div class="ph-visuel" aria-hidden="true">
-        ${typeof SCENE_PARENT === 'string' ? SCENE_PARENT : ''}
-        <div class="ph-carte c-presence"><span class="ph-carte-ic">${icone('users')}</span><span><small>Élèves</small><strong>${(apercuDir.eleves || []).length}</strong></span></div>
-        <div class="ph-carte c-scol"><span class="ph-carte-ic">${icone('school')}</span><span><small>Classes</small><strong>${classes.length}</strong></span></div>
-      </div>
-    </div>
-  </section>
-  <section class="ap-choix em-rise" style="--i:5" aria-label="Choisir un élève">
-    <h2 class="ap-titre-choix">Choisir un élève</h2>
-    <label class="ap-recherche"><span class="sr-only">Rechercher un élève</span>
-      <input type="search" id="apRecherche" value="${escapeHtml(apercuDir.recherche || '')}" placeholder="Tapez le nom de l’élève…" autocomplete="off"
-        oninput="apercuDir.recherche=this.value; apercuDir.classe=null; majChoixApercu()"></label>
-    ${q.length >= 2 ? '' : `<div class="ap-classes" role="group" aria-label="Choisir une classe">${classes.map(c => `<button type="button" class="ap-classe${apercuDir.classe === c.id ? ' actif' : ''}" aria-pressed="${apercuDir.classe === c.id}" onclick="apercuDir.classe=${apercuDir.classe === c.id ? 'null' : `'${c.id}'`}; majChoixApercu()">${escapeHtml(c.nom)}</button>`).join('')}</div>`}
-    <div id="apResultats">${liste.length ? `<ul class="ap-liste">${liste.map(ligne).join('')}</ul>`
-      : `<p class="ap-vide">${q.length >= 2 ? 'Aucun élève à ce nom.' : 'Tapez au moins 2 lettres du nom, ou choisissez une classe.'}</p>`}</div>
-  </section></div>`;
-}
-function majChoixApercu(){
-  const champ = document.getElementById('apRecherche'), pos = champ ? champ.selectionStart : null;
-  $('#viewContainer').innerHTML = renderChoixEleveApercu();
-  const c = document.getElementById('apRecherche'); if(c && pos !== null){ c.focus(); c.setSelectionRange(pos, pos); }
+  DB = filtrerDBApercu();
 }
 
-/* ------------------------------ Bandeau de l'aperçu ------------------------------ */
+/* ------------------------------ Bandeau de la direction ------------------------------ */
 function afficherBandeauApercu(){
   const qui = window.__apercuDirection; if(!qui) return;
   let b = document.getElementById('bandeauApercu');
   if(!b){ b = document.createElement('div'); b.id = 'bandeauApercu'; b.className = 'bandeau-apercu'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Accès de la direction'); document.body.prepend(b); }
-  const e = qui === 'parent' && apercuDir.choisi ? (apercuDir.eleves || []).find(x => x.id === apercuDir.choisi) : null;
-  const classe = e ? ((apercuDir.base && apercuDir.base.classes || []).find(c => c.id === e.classeId) || {}).nom || '' : '';
+  const n = (apercuDir.eleves || []).length;
   b.innerHTML = qui === 'parent'
-    ? `<span class="ba-titre">👁 Aperçu de la direction <small>lecture seule · confidentiel</small></span>
-       ${e ? `<span class="ba-eleve" title="Élève affiché">${escapeHtml(e.prenom)} ${escapeHtml(String(e.nom || '').slice(0, 1))}.${classe ? ' · ' + escapeHtml(classe) : ''}</span>
-         <button type="button" class="ba-fermer" onclick="fermerEleveApercu()">✕ Fermer cet élève</button>` : ''}
+    ? `<span class="ba-titre">🎩 Console des parents <small>accès total de la direction · ${n} élève${n > 1 ? 's' : ''}</small></span>
        <button type="button" class="ba-retour" onclick="ouvrirInterface('principale')">↩ Application principale</button>`
     : `<span class="ba-titre">🚪 Interface Portier <small>connecté(e) en tant que direction</small></span>
        <button type="button" class="ba-retour" onclick="ouvrirInterface('principale')">↩ Application principale</button>`;
@@ -18385,9 +18294,9 @@ function renderOuvrirInterface(qui){
   const parent = qui === 'parent';
   return `<div class="view active"><div class="panel ouvrir-interface">
     <div class="oi-ic" aria-hidden="true">${parent ? '👪' : '🚪'}</div>
-    <h2>${parent ? 'Console des parents — aperçu de la direction' : 'Interface Portier'}</h2>
+    <h2>${parent ? 'Console des parents — accès total de la direction' : 'Interface Portier'}</h2>
     <p class="hint">${parent
-      ? 'Voyez exactement ce que voient les parents d’un élève. L’aperçu s’ouvre fermé : aucune information d’élève ne s’affiche tant que vous n’en avez pas choisi un (recherche par nom ou par classe). C’est un aperçu en <strong>lecture seule</strong> : aucun paiement, aucune absence ni permission n’est envoyé à la place d’un parent.'
+      ? 'La console des parents s’ouvre avec <strong>tous les élèves</strong> de l’école. Vous pouvez tout voir et tout utiliser : signaler une absence ou un objet perdu, demander une permission ou un document, écrire, applaudir… Chaque action est enregistrée <strong>au nom de la direction</strong>, jamais au nom d’un parent. Seul le paiement en ligne reste réservé aux parents.'
       : 'Utilisez le portail comme le portier : signaler l’arrivée d’un parent (l’enseignant est prévenu), voir les sorties autorisées du jour.'}</p>
     <div class="form-actions" style="justify-content:flex-start;">
       <button type="button" class="btn" onclick="ouvrirInterface('${qui}')">${parent ? 'Ouvrir la console des parents' : 'Ouvrir l’interface Portier'}</button>
@@ -18692,7 +18601,7 @@ function etatEnfantAujourdhui(e){
 }
 // Le héros de la console des parents (remplace l'ancien bandeau bleu et le « Bonjour »)
 function renderHerosParent(mesEnfants){
-  const m = DB.meta || {}, apercu = apercuParentDirection();
+  const m = DB.meta || {};
   let reste = null;
   if(m.scolariteVisibleParents){ versementsSaisisParent(); if(DB.versementsSaisis === true) reste = mesEnfants.reduce((t, e) => { const i = scolariteEleveParEcheance(e.id); return t + (i.total ? i.reste : 0); }, 0); }
   const presents = mesEnfants.filter(e => ['present', 'retard'].includes(etatEnfantAujourdhui(e)[0])).length;
@@ -18708,7 +18617,7 @@ function renderHerosParent(mesEnfants){
     <div class="ph-haut em-rise" style="--i:0">
       <span class="ph-logo" aria-hidden="true">${m.logo ? `<img src="${escapeHtml(m.logo)}" alt="">` : escapeHtml((m.nomEcole || 'E').trim().charAt(0))}</span>
       <span class="ph-ecole"><small>Console des parents</small><strong>${escapeHtml(m.nomEcole || 'EcoMaZ')}</strong></span>
-      ${apercu ? '' : `<button type="button" class="ph-connectes" onclick="ouvrirConnectesParent()" aria-label="Personnes connectées">
+      ${`<button type="button" class="ph-connectes" onclick="ouvrirConnectesParent()" aria-label="Personnes connectées">
         <span class="ph-pouls" aria-hidden="true"></span><span id="phNbConnectes">${cnxParent.data ? nbConnectesParent() : '…'}</span><span class="ph-cnx-lib">en ligne</span></button>`}
     </div>
     <div class="ph-grille">
@@ -18731,7 +18640,7 @@ function renderHerosParent(mesEnfants){
       </div>
     </div>
     ${reste != null ? `<button type="button" class="ph-oeil" aria-pressed="${masque}" onclick="basculerMontant(); rafraichirAccueil()">${icone('eye')}<span>${masque ? 'Afficher le reste à payer' : 'Masquer le reste à payer'}</span></button>` : ''}
-    ${apercu ? '' : renderHerosMoi()}
+    ${renderHerosMoi()}
   </section>`;
 }
 // « Ma photo » dans le héros : bien visible tant que le parent n'en a pas
@@ -18749,7 +18658,7 @@ function nbConnectesParent(){
   return (d.ecole || []).filter(p => p.en_ligne).length + Number(d.nb_parents || 0);
 }
 async function majConnectesParent(){
-  if(ui.role !== 'parent' || apercuParentDirection()) return;
+  if(ui.role !== 'parent') return;
   try{
     const { data, error } = await sb.rpc('connectes_pour_parent'); if(error) throw error;
     cnxParent.data = data || { ecole: [], parents: [], nb_parents: 0 };
@@ -18759,7 +18668,7 @@ async function majConnectesParent(){
   }catch(_e){}
 }
 function demarrerConnectesParent(){
-  if(ui.role !== 'parent' || apercuParentDirection()) return;
+  if(ui.role !== 'parent') return;
   majConnectesParent();
   clearInterval(cnxParent.minuterie);
   cnxParent.minuterie = setInterval(() => { if(!document.hidden) majConnectesParent(); }, 60000);
@@ -19113,9 +19022,12 @@ async function chargerAnniversaires(){
 /* Mes propres enfants qui fêtent leur anniversaire aujourd'hui (le parent connaît déjà leur date). */
 function mesEnfantsAnniversaire(){
   if(typeof apercuParentDirection === 'function' && apercuParentDirection()) return [];
+  return elevesNesAujourdhui(DB.eleves || []);
+}
+function elevesNesAujourdhui(liste){
   const auj = annivJourCle();
   const bissextile = new Date(new Date().getFullYear(), 1, 29).getDate() === 29;
-  return (DB.eleves || []).filter(e => {
+  return liste.filter(e => {
     const d = String(e.dateNaissance || '').slice(5, 10);
     return d === auj || (!bissextile && d === '02-29' && auj === '02-28');
   });
@@ -19142,10 +19054,11 @@ function renderAnniversairesParent(){ return `<div id="annivParent">${renderAnni
 
 /* « Mon profil » : une case par enfant pour annoncer ou non son anniversaire. */
 function renderReglageAnniversaire(){
-  if(typeof apercuParentDirection === 'function' && apercuParentDirection()) return '';
-  const enfants = DB.eleves || [];
+  // Direction (accès total) : les élèves de l'école qui fêtent leur anniversaire aujourd'hui
+  const direction = typeof apercuParentDirection === 'function' && apercuParentDirection();
+  const enfants = direction ? elevesNesAujourdhui(DB.eleves || []) : (DB.eleves || []);
   if(!enfants.length) return '';
-  return `<div class="profil-sous">Anniversaire</div>
+  return `<div class="profil-sous">${direction ? 'Anniversaires d’aujourd’hui' : 'Anniversaire'}</div>
     <div class="anniv-reglage" id="annivReglage">
       ${enfants.map(e => `<label class="anniv-case"><input type="checkbox" checked data-eleve="${escapeHtml(e.id)}" onchange="changerAnnonceAnniversaire(this)">
         <span>Annoncer l’anniversaire de ${escapeHtml(String(e.prenom || '').trim().split(/\s+/)[0] || eleveFullName(e))} aux autres parents</span></label>`).join('')}
@@ -19166,7 +19079,8 @@ async function changerAnnonceAnniversaire(c){
   try{
     const { error } = await sb.rpc('regler_anniversaire', { p_eleve: c.dataset.eleve, p_annoncer: c.checked });
     if(error) throw error;
-    toast(c.checked ? 'L’anniversaire de votre enfant sera annoncé.' : 'L’anniversaire de votre enfant ne sera pas annoncé.', 'success');
+    const qui = typeof apercuParentDirection === 'function' && apercuParentDirection() ? 'de cet élève' : 'de votre enfant';
+    toast(c.checked ? `L’anniversaire ${qui} sera annoncé.` : `L’anniversaire ${qui} ne sera pas annoncé.`, 'success');
     chargerAnniversaires();
   }catch(_e){ c.checked = !c.checked; toast('Réglage impossible pour le moment. Réessayez.', 'error'); }
   c.disabled = false;

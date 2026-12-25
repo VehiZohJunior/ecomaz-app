@@ -26,9 +26,12 @@ async function chargerAnniversaires(){
 /* Mes propres enfants qui fêtent leur anniversaire aujourd'hui (le parent connaît déjà leur date). */
 function mesEnfantsAnniversaire(){
   if(typeof apercuParentDirection === 'function' && apercuParentDirection()) return [];
+  return elevesNesAujourdhui(DB.eleves || []);
+}
+function elevesNesAujourdhui(liste){
   const auj = annivJourCle();
   const bissextile = new Date(new Date().getFullYear(), 1, 29).getDate() === 29;
-  return (DB.eleves || []).filter(e => {
+  return liste.filter(e => {
     const d = String(e.dateNaissance || '').slice(5, 10);
     return d === auj || (!bissextile && d === '02-29' && auj === '02-28');
   });
@@ -55,10 +58,11 @@ function renderAnniversairesParent(){ return `<div id="annivParent">${renderAnni
 
 /* « Mon profil » : une case par enfant pour annoncer ou non son anniversaire. */
 function renderReglageAnniversaire(){
-  if(typeof apercuParentDirection === 'function' && apercuParentDirection()) return '';
-  const enfants = DB.eleves || [];
+  // Direction (accès total) : les élèves de l'école qui fêtent leur anniversaire aujourd'hui
+  const direction = typeof apercuParentDirection === 'function' && apercuParentDirection();
+  const enfants = direction ? elevesNesAujourdhui(DB.eleves || []) : (DB.eleves || []);
   if(!enfants.length) return '';
-  return `<div class="profil-sous">Anniversaire</div>
+  return `<div class="profil-sous">${direction ? 'Anniversaires d’aujourd’hui' : 'Anniversaire'}</div>
     <div class="anniv-reglage" id="annivReglage">
       ${enfants.map(e => `<label class="anniv-case"><input type="checkbox" checked data-eleve="${escapeHtml(e.id)}" onchange="changerAnnonceAnniversaire(this)">
         <span>Annoncer l’anniversaire de ${escapeHtml(String(e.prenom || '').trim().split(/\s+/)[0] || eleveFullName(e))} aux autres parents</span></label>`).join('')}
@@ -79,7 +83,8 @@ async function changerAnnonceAnniversaire(c){
   try{
     const { error } = await sb.rpc('regler_anniversaire', { p_eleve: c.dataset.eleve, p_annoncer: c.checked });
     if(error) throw error;
-    toast(c.checked ? 'L’anniversaire de votre enfant sera annoncé.' : 'L’anniversaire de votre enfant ne sera pas annoncé.', 'success');
+    const qui = typeof apercuParentDirection === 'function' && apercuParentDirection() ? 'de cet élève' : 'de votre enfant';
+    toast(c.checked ? `L’anniversaire ${qui} sera annoncé.` : `L’anniversaire ${qui} ne sera pas annoncé.`, 'success');
     chargerAnniversaires();
   }catch(_e){ c.checked = !c.checked; toast('Réglage impossible pour le moment. Réessayez.', 'error'); }
   c.disabled = false;

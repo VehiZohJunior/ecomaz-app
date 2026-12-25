@@ -154,6 +154,10 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.25-1', nouveautes: {
+    commun: [], parent: [], portier: [],
+    personnel: [ '🎩 Direction : accès total à la console des parents. Elle s’ouvre avec tous les élèves de l’école, et vous pouvez agir (absence, objet perdu, permission, document, message, applaudir…). Vos actions sont signées « direction », jamais au nom d’un parent. Seul le paiement en ligne reste réservé aux parents.' ],
+  } },
   { version: '2026.12.19-1', nouveautes: {
     commun: [ '📱 Sur téléphone, les notifications et les messages (la cloche) s’ouvrent de nouveau bien en bas de l’écran, entièrement visibles.' ],
     parent: [], portier: [],

@@ -25,7 +25,7 @@ function etatEnfantAujourdhui(e){
 }
 // Le héros de la console des parents (remplace l'ancien bandeau bleu et le « Bonjour »)
 function renderHerosParent(mesEnfants){
-  const m = DB.meta || {}, apercu = apercuParentDirection();
+  const m = DB.meta || {};
   let reste = null;
   if(m.scolariteVisibleParents){ versementsSaisisParent(); if(DB.versementsSaisis === true) reste = mesEnfants.reduce((t, e) => { const i = scolariteEleveParEcheance(e.id); return t + (i.total ? i.reste : 0); }, 0); }
   const presents = mesEnfants.filter(e => ['present', 'retard'].includes(etatEnfantAujourdhui(e)[0])).length;
@@ -41,7 +41,7 @@ function renderHerosParent(mesEnfants){
     <div class="ph-haut em-rise" style="--i:0">
       <span class="ph-logo" aria-hidden="true">${m.logo ? `<img src="${escapeHtml(m.logo)}" alt="">` : escapeHtml((m.nomEcole || 'E').trim().charAt(0))}</span>
       <span class="ph-ecole"><small>Console des parents</small><strong>${escapeHtml(m.nomEcole || 'EcoMaZ')}</strong></span>
-      ${apercu ? '' : `<button type="button" class="ph-connectes" onclick="ouvrirConnectesParent()" aria-label="Personnes connectées">
+      ${`<button type="button" class="ph-connectes" onclick="ouvrirConnectesParent()" aria-label="Personnes connectées">
         <span class="ph-pouls" aria-hidden="true"></span><span id="phNbConnectes">${cnxParent.data ? nbConnectesParent() : '…'}</span><span class="ph-cnx-lib">en ligne</span></button>`}
     </div>
     <div class="ph-grille">
@@ -64,7 +64,7 @@ function renderHerosParent(mesEnfants){
       </div>
     </div>
     ${reste != null ? `<button type="button" class="ph-oeil" aria-pressed="${masque}" onclick="basculerMontant(); rafraichirAccueil()">${icone('eye')}<span>${masque ? 'Afficher le reste à payer' : 'Masquer le reste à payer'}</span></button>` : ''}
-    ${apercu ? '' : renderHerosMoi()}
+    ${renderHerosMoi()}
   </section>`;
 }
 // « Ma photo » dans le héros : bien visible tant que le parent n'en a pas
@@ -82,7 +82,7 @@ function nbConnectesParent(){
   return (d.ecole || []).filter(p => p.en_ligne).length + Number(d.nb_parents || 0);
 }
 async function majConnectesParent(){
-  if(ui.role !== 'parent' || apercuParentDirection()) return;
+  if(ui.role !== 'parent') return;
   try{
     const { data, error } = await sb.rpc('connectes_pour_parent'); if(error) throw error;
     cnxParent.data = data || { ecole: [], parents: [], nb_parents: 0 };
@@ -92,7 +92,7 @@ async function majConnectesParent(){
   }catch(_e){}
 }
 function demarrerConnectesParent(){
-  if(ui.role !== 'parent' || apercuParentDirection()) return;
+  if(ui.role !== 'parent') return;
   majConnectesParent();
   clearInterval(cnxParent.minuterie);
   cnxParent.minuterie = setInterval(() => { if(!document.hidden) majConnectesParent(); }, 60000);

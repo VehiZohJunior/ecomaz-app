@@ -6543,3 +6543,114 @@ begin
 end $$;
 revoke all on function regler_anniversaire(uuid, boolean) from public, anon;
 grant execute on function regler_anniversaire(uuid, boolean) to authenticated;
+
+-- =====================================================================
+-- 144. LA DIRECTION A UN ACCÈS TOTAL À LA CONSOLE PARENT (2026-12-25)
+-- =====================================================================
+-- Demande du fondateur : le directeur / la directrice utilise la console
+-- parent pour TOUS les élèves de son école, et peut agir (signaler une
+-- absence, un objet perdu, demander une permission, applaudir…). Chaque
+-- action est enregistrée sous SON compte (parent_id / demandeur_id = la
+-- direction), jamais au nom d'un parent. Le paiement en ligne reste réservé
+-- aux parents (bloqué dans l'application). Rôle « direction » seulement.
+create or replace function est_direction() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(mon_role() = 'direction', false)
+$$;
+revoke all on function est_direction() from public, anon;
+grant execute on function est_direction() to authenticated;
+
+drop policy if exists "creation absences_signalees direction" on absences_signalees;
+create policy "creation absences_signalees direction" on absences_signalees for insert
+  with check (
+    ecole_id = mon_ecole_id() and est_direction() and parent_id = auth.uid()
+    and date_debut >= current_date - 1
+    and exists (select 1 from eleves e where e.id = absences_signalees.eleve_id and e.ecole_id = mon_ecole_id()));
+
+drop policy if exists "creation objets_perdus direction" on objets_perdus;
+create policy "creation objets_perdus direction" on objets_perdus for insert
+  with check (
+    ecole_id = mon_ecole_id() and est_direction() and parent_id = auth.uid()
+    and statut = 'signale' and reponse_ecole = ''
+    and exists (select 1 from eleves e where e.id = objets_perdus.eleve_id and e.ecole_id = mon_ecole_id()));
+
+drop policy if exists "permissions creation direction" on permissions;
+create policy "permissions creation direction" on permissions for insert with check (
+  ecole_id = mon_ecole_id() and demandeur_id = auth.uid() and est_direction()
+  and categorie = 'parent' and statut = 'en_attente'
+  and exists (select 1 from eleves e where e.id = permissions.eleve_id and e.ecole_id = mon_ecole_id()));
+
+create or replace function applaudir_honneur(p_categorie text, p_nom text)
+returns integer language plpgsql security definer set search_path = public as $$
+declare cle text := lower(btrim(p_nom)); total integer;
+begin
+  if not (est_parent() or est_direction()) then raise exception 'Réservé aux parents'; end if;
+  if not exists (select 1 from tableau_honneur t where t.ecole_id = mon_ecole_id()
+                 and t.categorie = p_categorie and lower(btrim(t.nom_affiche)) = cle and cle <> '') then
+    raise exception 'Lauréat introuvable';
+  end if;
+  insert into applaudissements_honneur (ecole_id, categorie, nom_cle, parent_id)
+    values (mon_ecole_id(), p_categorie, cle, auth.uid())
+    on conflict (ecole_id, categorie, nom_cle, parent_id) do nothing;
+  select count(*) into total from applaudissements_honneur
+    where ecole_id = mon_ecole_id() and categorie = p_categorie and nom_cle = cle;
+  return total;
+end $$;
+
+-- Personnes connectées vues depuis la console parent : la direction voit
+-- l'équipe de TOUTES les classes (un parent ne voit que celle de ses enfants).
+create or replace function connectes_pour_parent() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_ecole uuid := mon_ecole_id(); v_classes text[];
+begin
+  if not (coalesce(est_parent(), false) or coalesce(est_direction(), false)) or not double_verification_ok() then raise exception 'Accès refusé'; end if;
+  if est_direction() then
+    v_classes := array(select c.id from classes c where c.ecole_id = v_ecole);
+  else
+    v_classes := array(select e.classe_id from parents_eleves pe join eleves e on e.id = pe.eleve_id
+                       where pe.parent_profile_id = auth.uid() and e.classe_id is not null);
+  end if;
+  return jsonb_build_object(
+    'ecole', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'nom', s.nom, 'role', s.role, 'libelle', s.libelle,
+        'en_ligne', s.en_ligne, 'vu_le', s.vu_le, 'photo_maj', s.photo_maj) order by s.ordre, s.en_ligne desc, s.nom)
+      from (
+        select p.id, coalesce(nullif(btrim(p.nom_appel), ''), nullif(btrim(p.nom_complet), ''), 'Sans nom') as nom, p.role::text as role,
+          case p.role::text when 'direction' then 'Direction' when 'secretariat' then 'Secrétariat'
+            else 'Enseignant(e) — ' || coalesce((select string_agg(c.nom, ', ' order by c.nom) from classes c
+                   where c.id = any(t.classes_assignees) and c.id = any(v_classes)), '') end as libelle,
+          case p.role::text when 'direction' then 1 when 'secretariat' then 2 else 3 end as ordre,
+          coalesce(pp.vu_le > now() - interval '2 minutes', false) as en_ligne, pp.vu_le, ph.maj as photo_maj
+        from profiles p
+        left join enseignants t on t.id = p.enseignant_id
+        left join presence_personnel pp on pp.user_id = p.id
+        left join photos_profils ph on ph.user_id = p.id
+        where p.ecole_id = v_ecole
+          and (p.role::text in ('direction','secretariat')
+               or (p.role::text = 'enseignant' and t.statut = 'Actif' and t.classes_assignees && v_classes))
+      ) s), '[]'::jsonb),
+    'nb_parents', (select count(*) from profiles p join presence_personnel pp on pp.user_id = p.id
+                   where p.ecole_id = v_ecole and p.role::text = 'parent' and pp.vu_le > now() - interval '2 minutes'),
+    'parents', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'nom', x.nom, 'moi', x.moi, 'photo_maj', x.photo_maj) order by x.moi desc, x.nom)
+      from (
+        select p.id, p.id = auth.uid() as moi, ph.maj as photo_maj,
+          concat_ws(' ', case p.civilite when 'M' then 'Papa' when 'F' then 'Maman' end,
+            coalesce(nullif(btrim(p.nom_appel), ''), upper(split_part(btrim(coalesce(p.nom_complet, '')), ' ', 1)), 'Parent')) as nom
+        from profiles p join presence_personnel pp on pp.user_id = p.id
+        left join photos_profils ph on ph.user_id = p.id
+        where p.ecole_id = v_ecole and p.role::text = 'parent' and pp.vu_le > now() - interval '2 minutes'
+        order by p.id = auth.uid() desc, pp.vu_le desc limit 60
+      ) x), '[]'::jsonb));
+end $$;
+revoke all on function connectes_pour_parent() from public, anon;
+grant execute on function connectes_pour_parent() to authenticated;
+
+-- Anniversaires non annoncés : la direction voit ceux de toute son école.
+create or replace function mes_anniversaires_refuses()
+returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select r.eleve_id from anniversaires_refus r
+  where (exists (select 1 from parents_eleves pe where pe.eleve_id = r.eleve_id and pe.parent_profile_id = auth.uid()))
+     or (est_direction() and r.ecole_id = mon_ecole_id())
+$$;
+revoke all on function mes_anniversaires_refuses() from public, anon;
+grant execute on function mes_anniversaires_refuses() to authenticated;

@@ -306,8 +306,9 @@
       .map(e => ({ id: e.id, libelle: String(e.prenom || '').split(' ')[0] + ' ' + String(e.nom || '?').charAt(0).toUpperCase() + '.' }))
       .sort((x, y) => x.libelle.localeCompare(y.libelle)),
     // Personnes connectées vues par un parent (schema.sql section 139)
-    connectes_pour_parent: () => { const moi = profilCourant(); if(!moi || moi.role !== 'parent') return null;
-      const classes = (T.parents_eleves || []).filter(l => l.parent_profile_id === moi.id).map(l => ((T.eleves || []).find(e => e.id === l.eleve_id) || {}).classe_id).filter(Boolean);
+    connectes_pour_parent: () => { const moi = profilCourant(); if(!moi || !['parent', 'direction'].includes(moi.role)) return null;
+      const classes = moi.role === 'direction' ? (T.classes || []).map(c => c.id)   // direction : accès total (section 144)
+        : (T.parents_eleves || []).filter(l => l.parent_profile_id === moi.id).map(l => ((T.eleves || []).find(e => e.id === l.eleve_id) || {}).classe_id).filter(Boolean);
       const nomC = c => ((T.classes || []).find(x => x.id === c) || {}).nom || '';
       const ecole = (T.profiles || []).filter(p => ['direction', 'secretariat'].includes(p.role) || (p.role === 'enseignant' && (((T.enseignants || []).find(t => t.id === p.enseignant_id) || {}).classes_assignees || []).some(c => classes.includes(c))))
         .map(p => { const t = (T.enseignants || []).find(x => x.id === p.enseignant_id) || {};

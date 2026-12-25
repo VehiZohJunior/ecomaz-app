@@ -126,8 +126,8 @@ await session('Portier', 'demo-portier', 'portier.html', [
   ['classe', `ui.filters.portierRecherche = ''; ui.filters.portierClasse = DB.classes[0].id; refreshPortierDashboard()`],
 ]);
 await session('Apercu-parents', 'demo-direction', 'parent.html', [
-  ['ferme', `window.scrollTo(0,0)`],
-  ['eleve choisi', `choisirEleveApercu(apercuDir.eleves[3].id)`],
+  ['accueil', `window.scrollTo(0,0)`],
+  ['confidentiel', `basculerConfidentiel()`],
 ]);
 await nav.close();
 writeFileSync(join(DOSSIER, 'rapport.json'), JSON.stringify(rapport, null, 1));

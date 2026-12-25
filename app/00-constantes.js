@@ -207,7 +207,7 @@ const VIEW_TITLES = {
   'registre-notes': 'Registre des notes du jour',
   'appels-groupes': 'Appels : cantine, activités, renforcement',
   permissions: 'Demandes de permission',
-  'console-parent': 'Console des parents (aperçu)',
+  'console-parent': 'Console des parents',
   'console-portier': 'Interface Portier',
   'mes-taches': 'Mes tâches',
   'bandes-annonces': 'Bandes annonces',

@@ -14,7 +14,7 @@ function enterAppParent(){
     <span class="pt-textes"><span class="pt-sur">EcoMaZ Parents</span><span class="pt-ecole">${escapeHtml(DB.meta.nomEcole || '')}</span></span></span>
     <span class="sr-only">${escapeHtml(window.ESPACE_FIXE ? nomApplication() : 'Espace Parent')}</span>`;
   const pill = $('#topbarPill');
-  pill.innerHTML = `<span class="pc-voyant vert parent-voyant" title="Connecté(e) : l’école voit que vous êtes là" aria-label="Connecté(e)"></span>${apercuParentDirection() ? 'Aperçu de la direction' : escapeHtml(session.nomComplet||'')} <button class="btn secondary sm" style="margin-left:10px;" onclick="logoutRole()">🔒 Déconnexion</button>`;
+  pill.innerHTML = `<span class="pc-voyant vert parent-voyant" title="Connecté(e) : l’école voit que vous êtes là" aria-label="Connecté(e)"></span>${apercuParentDirection() ? 'Direction — accès total' : escapeHtml(session.nomComplet||'')} <button class="btn secondary sm" style="margin-left:10px;" onclick="logoutRole()">🔒 Déconnexion</button>`;
   rafraichirBulles();
   $('#viewContainer').innerHTML = renderParentDashboard();
   let nav = document.getElementById('parentNav');
@@ -671,7 +671,6 @@ function choisirEnfantAujourdhui(id){
   if(z) z.outerHTML = renderAujourdhuiParent(DB.eleves || []);
 }
 function renderParentDashboard(){
-  if(window.__apercuDirection === 'parent' && !apercuDir.choisi) return renderChoixEleveApercu();
   const mesEnfants = DB.eleves || [];
   if(!mesEnfants.length){
     return `<div class="view active">
@@ -732,7 +731,7 @@ function renderCaseConfidentielle(mesEnfants){
   return `<button type="button" class="case-confidentielle${ouvert ? ' ouverte' : ''}" id="caseConfidentielle" onclick="basculerConfidentiel()" aria-expanded="${ouvert}">
     <span class="cc-cadenas" aria-hidden="true">${window.EmIcones ? EmIcones.svg(ouvert ? 'lock-open' : 'lock-keyhole') : '🔒'}</span>
     <span class="cc-texte"><strong>${ouvert ? 'Masquer mon information confidentielle' : 'Je clique ici pour voir mon information confidentielle'}</strong>
-      <small>L’information de ${mesEnfants.length > 1 ? 'mes enfants' : 'mon enfant'} (${escapeHtml(noms)}) : moi seul la vois</small></span>
+      <small>${apercuParentDirection() ? `L’information de tous les élèves de l’école (${mesEnfants.length}) : accès de la direction` : `L’information de ${mesEnfants.length > 1 ? 'mes enfants' : 'mon enfant'} (${escapeHtml(noms)}) : moi seul la vois`}</small></span>
     ${n ? `<span class="cc-compteur" aria-label="${n} nouvelle${n > 1 ? 's' : ''} information${n > 1 ? 's' : ''} personnelle${n > 1 ? 's' : ''}">${n > 9 ? '9+' : n}</span>` : ''}
     <span class="cc-fleche" aria-hidden="true">${ouvert ? '▲' : '▼'}</span>
   </button>`;
@@ -1030,12 +1029,13 @@ function renderContactEcole(){
   </section>`;
 }
 function ouvrirProfilParent(){
-  const enfants = (DB.eleves||[]).map(e => `<li>${escapeHtml(eleveFullName(e))} — ${escapeHtml(classeName(e.classeId))}</li>`).join('');
+  const enfants = apercuParentDirection() ? `<li>Tous les élèves de l’école : ${(DB.eleves || []).length}</li>`
+    : (DB.eleves||[]).map(e => `<li>${escapeHtml(eleveFullName(e))} — ${escapeHtml(classeName(e.classeId))}</li>`).join('');
   openModal('Mon profil', `
     <div class="profil-parent">
-      <div class="profil-nom">${apercuParentDirection() ? 'Aperçu de la direction — ce n’est pas un compte parent' : escapeHtml(session.nomComplet || '')}</div>
+      <div class="profil-nom">${apercuParentDirection() ? 'Direction — accès total (vos actions sont signées « direction »)' : escapeHtml(session.nomComplet || '')}</div>
       <div class="hint">${escapeHtml(nomApplication())}</div>
-      ${enfants ? `<div class="profil-sous">${apercuParentDirection() ? 'Élève affiché dans l’aperçu (aucun lien avec votre compte)' : 'Enfant(s) relié(s)'}</div><ul class="profil-enfants">${enfants}</ul>` : ''}
+      ${enfants ? `<div class="profil-sous">${apercuParentDirection() ? 'Élèves visibles' : 'Enfant(s) relié(s)'}</div><ul class="profil-enfants">${enfants}</ul>` : ''}
       ${window.choisirTailleTexte ? `<div class="profil-sous">Taille du texte</div>
       <div class="segmente profil-texte" role="group" aria-label="Taille du texte">${[['normal', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']].map(([v, l]) => `<button type="button" class="seg${(window.tailleTexteActuelle ? window.tailleTexteActuelle() : 'normal') === v ? ' actif' : ''}" onclick="choisirTailleTexte('${v}'); this.parentElement.querySelectorAll('.seg').forEach(b => b.classList.toggle('actif', b === this))">${l}</button>`).join('')}</div>` : ''}
       ${renderReglageAnniversaire()}

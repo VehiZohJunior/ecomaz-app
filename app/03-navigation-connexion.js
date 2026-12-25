@@ -67,6 +67,11 @@ function estIntituleTechnique(nom){
     || /(^|\s)(test|essai|d[ée]mo)(\s|$)/i.test(nom);
 }
 function signatureAuteur(){
+  // Direction dans la console parent : l'action est signée au nom de la direction, jamais d'un parent
+  if(window.__apercuDirection === 'parent'){
+    const n = String(session.nomAppel || '').trim() || (estIntituleTechnique(session.nomComplet) ? '' : String(session.nomComplet || '').trim());
+    return n ? `${n} (direction)` : 'La direction';
+  }
   const nom = String(session.nomAppel || '').trim() || (estIntituleTechnique(session.nomComplet) ? '' : String(session.nomComplet || '').trim());
   if(nom) return nom;
   const roles = { direction:'La direction', fondation:'La fondation', secretariat:'Le secrétariat', enseignant:'L’enseignant(e)', portier:'Le portier', parent:'Parent' };

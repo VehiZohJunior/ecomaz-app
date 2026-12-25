@@ -53,10 +53,10 @@ await session('Portier', 'demo-portier', 'portier.html', 390, [
   ['bande annonce', `ouvrirBandeAnnonce()`],
 ]);
 await session('Direction → console parents', 'demo-direction', 'parent.html', 390, [
-  ['aperçu fermé', `window.scrollTo(0,0)`],
-  ['élève choisi', `choisirEleveApercu(apercuDir.eleves[3].id)`],
+  ['accueil (tous les élèves)', `window.scrollTo(0,0)`],
   ['information confidentielle', `basculerConfidentiel()`],
-  ['fermer l’élève', `fermerEleveApercu()`],
+  ['signaler une absence', `ouvrirSignalerAbsence()`],
+  ['mon profil', `closeModal(); ouvrirProfilParent()`],
 ]);
 await nav.close();
 console.log(`\nTOTAL : ${ecrans} écrans vérifiés, ${problemes} problème(s).`);
