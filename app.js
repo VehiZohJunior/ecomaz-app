@@ -1634,7 +1634,7 @@ function renderActualitesParent(){
   // chargement) : la vue publique est explicitement triée pour l'espace
   // Parent, mais pas pour le chargement général du personnel — même
   // logique que renderListeActualites() côté gestion Direction.
-  const actus = (DB.actualitesAffichage||[]).slice().sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||'')).slice(0, 8);
+  const actus = actualitesTriees().filter(actualiteEnCours).slice(0, 8);
   if(!actus.length) return '';
   const vivant = ui.role === 'parent';
   const carte = (a, i) => {
@@ -1663,6 +1663,14 @@ function renderActualitesParent(){
 function actualitesTriees(){
   return (DB.actualitesAffichage||[]).slice().sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
 }
+// 27/12/2026 — demande du fondateur : quand la date passe, l'information quitte « À venir » toute seule.
+// Date de fin choisie à la publication ; les anciennes sans date restent 14 jours après leur publication.
+function finActualite(a){
+  if(a.dateFin) return String(a.dateFin).slice(0, 10);
+  if(!a.createdAt) return '';
+  const d = new Date(a.createdAt); d.setDate(d.getDate() + 14); return isoLocal(d);
+}
+function actualiteEnCours(a){ const f = finActualite(a); return !f || f >= todayISO(); }
 /* ---------------------------------------------------------------------
    ANNONCES HORAIRES — console parent (schema.sql section 50)
    Le serveur publie chaque annonce 15 min avant le moment (début des cours,
@@ -1843,7 +1851,7 @@ async function annulerAbsenceSignalee(id){
   }catch(e){ alert('Erreur : ' + e.message); }
 }
 function renderBandeDefilanteParent(){
-  const actus = actualitesTriees().slice(0, 1);
+  const actus = actualitesTriees().filter(actualiteEnCours).slice(0, 5);
   if(!actus.length) return '';
   const textes = actus.map(a => `<span class="bande-info-item">${escapeHtml(a.texte)}</span>`).join('<span class="bande-info-sep" aria-hidden="true">✦</span>');
   const longueur = actus.reduce((n, a) => n + String(a.texte||'').length, 0);
@@ -1859,7 +1867,7 @@ function renderBandeDefilanteParent(){
   </section>`;
 }
 function renderInformationsPassees(){
-  const passees = actualitesTriees().slice(1, 9);
+  const passees = actualitesTriees().filter(a => !actualiteEnCours(a)).slice(0, 8);
   if(!passees.length) return '';
   return `<section class="panel actus-panel" aria-labelledby="titreInfosPassees">
     <div class="panel-head"><div><h2 id="titreInfosPassees">🗂️ Informations passées</h2></div></div>
@@ -2283,17 +2291,26 @@ function renderParentDashboard(){
   return `<div class="view active parent-accueil">
     ${renderBandeDefilanteParent()}
     ${renderAnniversairesParent()}
+    ${renderAnnonceDuMoment()}
+    ${renderZonePersonnelleParent(mesEnfants, ouvert, plusieurs)}
     ${barreRubriques([
       rubrique('p-menu', 'Menu cantine', 'Menu de la cantine', 'shopping-bag', `<div id="secMenu">${renderMenuParent()}</div>`),
       rubrique('p-agenda', 'Agenda', 'Agenda de l’école', 'calendar-days', `<div id="secAgenda">${renderAgendaParent()}</div>`),
       rubrique('p-nouvelles', 'Nouvelles', 'Informations de l’école', 'bell', renderInformationsPassees()),
       rubrique('p-honneur', 'Honneur', 'Tableau d’honneur', 'trophy', renderTableauHonneurParent()),
-      { id: 'p-photos', court: 'Photos', titre: 'Photos et nouvelles de l’école', ic: 'camera', action: "navParent('vie')" },
+      { id: 'p-photos', court: 'Photos', titre: 'Photos et nouvelles de l’école', ic: 'camera', action: "allerVieEcoleAccueil()" },
       rubrique('p-contact', 'Contacter', 'Contacter l’école', 'mail', renderContactEcole()),
     ], { titre: 'Informations publiques de l’école', sous: 'Les mêmes pour tous les parents.', ic: 'school' })}
     ${renderPlateformesEcoleParent()}
-    ${renderAnnonceDuMoment()}
-    ${renderCaseConfidentielle(mesEnfants)}
+    ${renderVieEcoleAccueil()}
+    ${appliInstallee() ? '' : `<button type="button" class="btn btn-install-pwa btn-telecharger btn-telecharger-parent">📲 Télécharger l’application sur mon téléphone</button>`}
+  </div>`;
+}
+// 27/12/2026 — demande du fondateur : comme un fil d'actualité, l'accueil montre d'abord les
+// informations personnelles (case confidentielle), puis les informations publiques, et juste
+// en dessous, sur la même page, les publications de « Vie de l'école ».
+function renderZonePersonnelleParent(mesEnfants, ouvert, plusieurs){
+  return `${renderCaseConfidentielle(mesEnfants)}
     ${ouvert ? `<section id="zoneConfidentielle" class="zone-confidentielle" aria-label="Mon information confidentielle">
     ${renderHerosParent(mesEnfants)}
     ${renderQuestionAppel() ? `<div class="em-rise" style="--i:1">${renderQuestionAppel()}</div>` : ''}
@@ -2308,9 +2325,19 @@ function renderParentDashboard(){
       { id: 'p-permission', court: 'Permission', titre: 'Demander une permission (sortie avant l’heure…)', ic: 'hand', action: 'permOuvrirParent()' },
       { id: 'p-document', court: 'Document', titre: 'Demander un document', ic: 'file-text', action: 'ouvrirDemandeDocument()' },
     ], { titre: 'C’est vous seul qui voyez ces informations', sous: 'Aucun autre parent n’y a accès.', ic: 'lock' })}
-    </section>` : ''}
-    ${appliInstallee() ? '' : `<button type="button" class="btn btn-install-pwa btn-telecharger btn-telecharger-parent">📲 Télécharger l’application sur mon téléphone</button>`}
-  </div>`;
+    </section>` : ''}`;
+}
+function renderVieEcoleAccueil(){
+  setTimeout(demarrerFil, 0);
+  return `<section class="vie-accueil" id="vieEcoleAccueil" aria-labelledby="titreVieAccueil">
+    <div class="groupe-tete groupe-tete-seule groupe-public">${icone('camera')}<div><h2 id="titreVieAccueil">Vie de l’école</h2><span>Photos, vidéos et nouvelles des événements, pour tous les parents.</span></div></div>
+    <div id="filContenu">${renderFilContenu()}</div>
+  </section>`;
+}
+function allerVieEcoleAccueil(){
+  if(ui.vueParent === 'vie' || ui.vueParent === 'services' || !document.getElementById('vieEcoleAccueil')){ ui.vueParent = 'accueil'; $('#viewContainer').innerHTML = renderParentDashboard(); }
+  const z = document.getElementById('vieEcoleAccueil');
+  if(z) setTimeout(() => z.scrollIntoView({ behavior: (window.EmMotion && EmMotion.prefersReducedMotion()) ? 'auto' : 'smooth', block: 'start' }), 60);
 }
 /* ---------- 05/12/2026 : « Je clique ici pour voir mon information confidentielle » ----------
    Demande du fondateur : à l'ouverture, le parent voit d'abord la bande annonce et l'information
@@ -2485,7 +2512,7 @@ function navParent(id, ev){
     if(ui.vueParent === 'vie' || ui.vueParent === 'services'){ ui.vueParent = 'accueil'; $('#viewContainer').innerHTML = renderParentDashboard(); }
     window.scrollTo({top:0, behavior: (window.EmMotion && EmMotion.prefersReducedMotion()) ? 'auto' : 'smooth'});
   }
-  else if(id === 'vie'){ ui.vueParent = 'vie'; $('#viewContainer').innerHTML = renderFilParent(); window.scrollTo({top:0}); demarrerFil(); }
+  else if(id === 'vie'){ allerVieEcoleAccueil(); }   // 27/12/2026 : Vie de l'école est sur la page d'accueil
   else if(id === 'msg' || id === 'sugg'){ window.scrollTo({top:0}); toggleBulle(id); }
   else if(id === 'objets'){ ouvrirObjetsPerdus(); }
   else if(id === 'services'){ ui.vueParent = 'services'; $('#viewContainer').innerHTML = renderServicesParent(); window.scrollTo({ top: 0 }); }
@@ -3078,6 +3105,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.27-1', nouveautes: {
+    commun: [], portier: [],
+    parent: [ '📸 Vie de l’école est maintenant sur votre page d’accueil : d’abord vos informations personnelles, puis les informations publiques, et juste en dessous les photos et nouvelles de l’école, comme un fil d’actualité.', '📰 La bande « À venir » ne montre plus que les informations dont la date n’est pas passée ; les anciennes vont dans « Informations passées ».' ],
+    personnel: [ '📰 Écran du hall, bannière d’actualités : chaque information a une date « Défile jusqu’au » ; après cette date, elle quitte toute seule la bande « À venir » des parents et l’écran du hall (les anciennes sans date : 14 jours après leur publication).' ],
+  } },
   { version: '2026.12.25-3', nouveautes: {
     commun: [], parent: [ '📣 Les annonces de l’école s’actualisent toutes seules : une nouvelle annonce apparaît en quelques secondes, sans recharger l’application.' ], portier: [],
     personnel: [ '📣 Console des parents : les annonces publiées ou retirées s’y mettent à jour automatiquement (moins de 30 secondes).' ],
@@ -6957,8 +6989,7 @@ async function chargerFil(suite){
   if(error) throw error;
   const nouvelles = rowsToCamel(pubs);
   f.fin = nouvelles.length < FIL_PAGE;
-  f.charge = true;
-  if(!nouvelles.length) return;
+  if(!nouvelles.length){ f.charge = true; return; }
   const ids = nouvelles.map(p => p.id);
   const [medias, reactions, commentaires] = await Promise.all([
     sb.from('publication_medias').select('*').in('publication_id', ids).order('ordre'),
@@ -6974,6 +7005,7 @@ async function chargerFil(suite){
     (liens || []).forEach(l => { if(l.signedUrl) f.urls[l.path] = l.signedUrl; });
   }
   f.pubs = f.pubs.concat(nouvelles);
+  f.charge = true;   // seulement à la fin : pas de « Aucune publication » affiché pendant le chargement
 }
 function urlMedia(m){ return m.type === 'youtube' ? `https://img.youtube.com/vi/${encodeURIComponent(m.chemin)}/hqdefault.jpg` : (DB.fil.urls[m.chemin] || ''); }
 function renderMediasPublication(p){
@@ -14342,7 +14374,7 @@ function menuPlus(actions, libelle){
 function renderTableauAffichage(){
   const base = location.href.replace(/[^/]*$/, '');
   const lienPublic = `${base}affichage.html?ecole=${session.ecoleId}`;
-  const actus = (DB.actualitesAffichage||[]).slice().sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
+  const actus = actualitesTriees().filter(actualiteEnCours);
   return `<div class="view active">
     <div class="panel">
       <div class="panel-head">
@@ -14386,6 +14418,7 @@ function renderTableauAffichage(){
       <div class="ta-bandeau" aria-label="Aperçu du défilement"><div class="ta-bandeau-txt">${actus.length ? actus.map(a => escapeHtml(a.texte)).join('<span class="ta-sep">•</span>') : 'Vos annonces défileront ici.'}</div></div>
       <form onsubmit="return handleAjouterActualite(event)" class="ta-ajout">
         <input type="text" id="nouvelleActualite" placeholder="Ex : Réunion de parents le 15 octobre à 17h" aria-label="Nouvelle annonce" required>
+        <label class="ta-fin">Défile jusqu’au (inclus) <input type="date" id="finActualite" required min="${todayISO()}" value="${(d => (d.setDate(d.getDate() + 7), isoLocal(d)))(new Date())}"></label>
         <button class="btn" type="submit">Ajouter</button>
       </form>
       ${renderListeActualites()}
@@ -14393,10 +14426,10 @@ function renderTableauAffichage(){
   </div>`;
 }
 function renderListeActualites(){
-  const actus = (DB.actualitesAffichage||[]).slice().sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
+  const actus = actualitesTriees();
   if(!actus.length) return `<div class="etat-vide"><span class="etat-vide-ic" aria-hidden="true">${icone('newspaper')}</span><span>Aucune annonce pour l’instant. Écrivez la première ci-dessus.</span></div>`;
   return `<ul class="liste-compacte ta-actus">${actus.map(a => `<li class="lc-ligne">
-      <span class="lc-txt"><strong>${escapeHtml(a.texte)}</strong>${a.createdAt ? `<small>Ajoutée le ${fmtDate(String(a.createdAt).slice(0, 10))}</small>` : ''}</span>
+      <span class="lc-txt"><strong>${escapeHtml(a.texte)}</strong><small>${a.createdAt ? `Ajoutée le ${fmtDate(String(a.createdAt).slice(0, 10))} · ` : ''}${actualiteEnCours(a) ? `défile jusqu’au ${fmtDate(finActualite(a))}` : 'terminée : ne défile plus (visible dans « Informations passées »)'}</small></span>
       ${menuPlus([{ label: 'Supprimer l’annonce', danger: true, onclick: `handleSupprimerActualite('${a.id}')` }])}
     </li>`).join('')}</ul>`;
 }
@@ -14466,9 +14499,10 @@ async function handleSaveHonneur(ev, categorie, periode){
 async function handleAjouterActualite(ev){
   ev.preventDefault();
   const texte = $('#nouvelleActualite').value.trim();
+  const dateFin = ($('#finActualite') || {}).value || null;
   if(!texte) return false;
   try{
-    const { data, error } = await sb.from('actualites_affichage').insert({ ecole_id: session.ecoleId, texte }).select().single();
+    const { data, error } = await sb.from('actualites_affichage').insert({ ecole_id: session.ecoleId, texte, date_fin: dateFin }).select().single();
     if(error) throw error;
     DB.actualitesAffichage = DB.actualitesAffichage || [];
     DB.actualitesAffichage.push(rowToCamel(data));

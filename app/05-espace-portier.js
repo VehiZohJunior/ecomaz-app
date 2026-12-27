@@ -154,6 +154,11 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.27-1', nouveautes: {
+    commun: [], portier: [],
+    parent: [ '📸 Vie de l’école est maintenant sur votre page d’accueil : d’abord vos informations personnelles, puis les informations publiques, et juste en dessous les photos et nouvelles de l’école, comme un fil d’actualité.', '📰 La bande « À venir » ne montre plus que les informations dont la date n’est pas passée ; les anciennes vont dans « Informations passées ».' ],
+    personnel: [ '📰 Écran du hall, bannière d’actualités : chaque information a une date « Défile jusqu’au » ; après cette date, elle quitte toute seule la bande « À venir » des parents et l’écran du hall (les anciennes sans date : 14 jours après leur publication).' ],
+  } },
   { version: '2026.12.25-3', nouveautes: {
     commun: [], parent: [ '📣 Les annonces de l’école s’actualisent toutes seules : une nouvelle annonce apparaît en quelques secondes, sans recharger l’application.' ], portier: [],
     personnel: [ '📣 Console des parents : les annonces publiées ou retirées s’y mettent à jour automatiquement (moins de 30 secondes).' ],

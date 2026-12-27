@@ -118,7 +118,7 @@ function menuPlus(actions, libelle){
 function renderTableauAffichage(){
   const base = location.href.replace(/[^/]*$/, '');
   const lienPublic = `${base}affichage.html?ecole=${session.ecoleId}`;
-  const actus = (DB.actualitesAffichage||[]).slice().sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
+  const actus = actualitesTriees().filter(actualiteEnCours);
   return `<div class="view active">
     <div class="panel">
       <div class="panel-head">
@@ -162,6 +162,7 @@ function renderTableauAffichage(){
       <div class="ta-bandeau" aria-label="Aperçu du défilement"><div class="ta-bandeau-txt">${actus.length ? actus.map(a => escapeHtml(a.texte)).join('<span class="ta-sep">•</span>') : 'Vos annonces défileront ici.'}</div></div>
       <form onsubmit="return handleAjouterActualite(event)" class="ta-ajout">
         <input type="text" id="nouvelleActualite" placeholder="Ex : Réunion de parents le 15 octobre à 17h" aria-label="Nouvelle annonce" required>
+        <label class="ta-fin">Défile jusqu’au (inclus) <input type="date" id="finActualite" required min="${todayISO()}" value="${(d => (d.setDate(d.getDate() + 7), isoLocal(d)))(new Date())}"></label>
         <button class="btn" type="submit">Ajouter</button>
       </form>
       ${renderListeActualites()}
@@ -169,10 +170,10 @@ function renderTableauAffichage(){
   </div>`;
 }
 function renderListeActualites(){
-  const actus = (DB.actualitesAffichage||[]).slice().sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
+  const actus = actualitesTriees();
   if(!actus.length) return `<div class="etat-vide"><span class="etat-vide-ic" aria-hidden="true">${icone('newspaper')}</span><span>Aucune annonce pour l’instant. Écrivez la première ci-dessus.</span></div>`;
   return `<ul class="liste-compacte ta-actus">${actus.map(a => `<li class="lc-ligne">
-      <span class="lc-txt"><strong>${escapeHtml(a.texte)}</strong>${a.createdAt ? `<small>Ajoutée le ${fmtDate(String(a.createdAt).slice(0, 10))}</small>` : ''}</span>
+      <span class="lc-txt"><strong>${escapeHtml(a.texte)}</strong><small>${a.createdAt ? `Ajoutée le ${fmtDate(String(a.createdAt).slice(0, 10))} · ` : ''}${actualiteEnCours(a) ? `défile jusqu’au ${fmtDate(finActualite(a))}` : 'terminée : ne défile plus (visible dans « Informations passées »)'}</small></span>
       ${menuPlus([{ label: 'Supprimer l’annonce', danger: true, onclick: `handleSupprimerActualite('${a.id}')` }])}
     </li>`).join('')}</ul>`;
 }
@@ -242,9 +243,10 @@ async function handleSaveHonneur(ev, categorie, periode){
 async function handleAjouterActualite(ev){
   ev.preventDefault();
   const texte = $('#nouvelleActualite').value.trim();
+  const dateFin = ($('#finActualite') || {}).value || null;
   if(!texte) return false;
   try{
-    const { data, error } = await sb.from('actualites_affichage').insert({ ecole_id: session.ecoleId, texte }).select().single();
+    const { data, error } = await sb.from('actualites_affichage').insert({ ecole_id: session.ecoleId, texte, date_fin: dateFin }).select().single();
     if(error) throw error;
     DB.actualitesAffichage = DB.actualitesAffichage || [];
     DB.actualitesAffichage.push(rowToCamel(data));

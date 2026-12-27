@@ -987,8 +987,7 @@ async function chargerFil(suite){
   if(error) throw error;
   const nouvelles = rowsToCamel(pubs);
   f.fin = nouvelles.length < FIL_PAGE;
-  f.charge = true;
-  if(!nouvelles.length) return;
+  if(!nouvelles.length){ f.charge = true; return; }
   const ids = nouvelles.map(p => p.id);
   const [medias, reactions, commentaires] = await Promise.all([
     sb.from('publication_medias').select('*').in('publication_id', ids).order('ordre'),
@@ -1004,6 +1003,7 @@ async function chargerFil(suite){
     (liens || []).forEach(l => { if(l.signedUrl) f.urls[l.path] = l.signedUrl; });
   }
   f.pubs = f.pubs.concat(nouvelles);
+  f.charge = true;   // seulement à la fin : pas de « Aucune publication » affiché pendant le chargement
 }
 function urlMedia(m){ return m.type === 'youtube' ? `https://img.youtube.com/vi/${encodeURIComponent(m.chemin)}/hqdefault.jpg` : (DB.fil.urls[m.chemin] || ''); }
 function renderMediasPublication(p){

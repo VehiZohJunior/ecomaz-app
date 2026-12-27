@@ -6654,3 +6654,30 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function mes_anniversaires_refuses() from public, anon;
 grant execute on function mes_anniversaires_refuses() to authenticated;
+
+-- =====================================================================
+-- 145. LES INFORMATIONS « À VENIR » S'EN VONT TOUTES SEULES (2026-12-27)
+-- Demande du fondateur : quand la date passe, l'information quitte la bande « À venir »
+-- (console des parents) et l'écran du hall. Chaque information a une date de fin ;
+-- les anciennes, sans date, restent 14 jours après leur publication puis passent
+-- dans « Informations passées ».
+-- =====================================================================
+alter table actualites_affichage add column if not exists date_fin date;
+
+create or replace view actualites_affichage_public as
+select ecole_id, id, texte, created_at, date_fin from actualites_affichage where ecole_id = mon_ecole_id();
+
+create or replace function affichage_ecole(p_ecole uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select case when e.id is null then null else json_build_object(
+    'ecole', json_build_object('id', e.id, 'nom_ecole', e.nom_ecole, 'logo_url', coalesce(e.logo_url, '')),
+    'honneurs', coalesce((select json_agg(json_build_object('ecole_id', t.ecole_id, 'categorie', t.categorie, 'periode', t.periode, 'nom_affiche', t.nom_affiche,
+        'classe_ou_matiere', t.classe_ou_matiere, 'libelle_periode', t.libelle_periode, 'commentaire', t.commentaire, 'updated_at', t.updated_at))
+        from tableau_honneur t where t.ecole_id = e.id), '[]'::json),
+    'actualites', coalesce((select json_agg(json_build_object('ecole_id', a.ecole_id, 'id', a.id, 'texte', a.texte, 'created_at', a.created_at, 'date_fin', a.date_fin) order by a.created_at desc)
+        from actualites_affichage a where a.ecole_id = e.id
+          and coalesce(a.date_fin, (a.created_at at time zone 'UTC')::date + 14) >= (now() at time zone 'UTC')::date), '[]'::json)) end
+  from (select 1) x left join ecoles e on e.id = p_ecole and e.actif = true
+$$;
+revoke all on function affichage_ecole(uuid) from public;
+grant execute on function affichage_ecole(uuid) to anon, authenticated;

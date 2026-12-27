@@ -234,7 +234,7 @@
     // Pages publiques de la démo
     ecole_preinscription: () => [{ nom_ecole: (T.ecoles[0] || {}).nom_ecole, logo_url: '', classes: (T.classes || []).map(c => c.nom) }],
     preinscrire: (a) => { T.preinscriptions = T.preinscriptions || []; T.preinscriptions.push({ id: uuid(), ecole_id: ECOLE, enfant_prenom: a.p_enfant_prenom, enfant_nom: a.p_enfant_nom, date_naissance: a.p_date_naissance, sexe: a.p_sexe, classe_souhaitee: a.p_classe, parent_nom: a.p_parent_nom, parent_tel: a.p_parent_tel, message: a.p_message, statut: 'nouvelle', created_at: new Date().toISOString() }); enregistrer(); return true; },
-    affichage_ecole: () => ({ ecole: { id: ECOLE, nom_ecole: (T.ecoles[0] || {}).nom_ecole, logo_url: '' }, honneurs: T.tableau_honneur || [], actualites: (T.actualites_affichage || []).slice().sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))) }),
+    affichage_ecole: () => ({ ecole: { id: ECOLE, nom_ecole: (T.ecoles[0] || {}).nom_ecole, logo_url: '' }, honneurs: T.tableau_honneur || [], actualites: (T.actualites_affichage || []).filter(a => { const f = a.date_fin || (d => (d.setDate(d.getDate() + 14), d.toISOString().slice(0, 10)))(new Date(a.created_at || Date.now())); return f >= aujourdhui(); }).slice().sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))) }),
     // Rapport d'activité d'un enseignant (calculé ici comme le ferait le serveur, sur la base fictive)
     rapport_activite_enseignant: (a) => {
       const t = (T.enseignants || []).find(x => x.id === (a && a.p_enseignant)); if(!t) return null;

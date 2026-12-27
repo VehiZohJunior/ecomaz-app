@@ -34,7 +34,7 @@ function renderActualitesParent(){
   // chargement) : la vue publique est explicitement triée pour l'espace
   // Parent, mais pas pour le chargement général du personnel — même
   // logique que renderListeActualites() côté gestion Direction.
-  const actus = (DB.actualitesAffichage||[]).slice().sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||'')).slice(0, 8);
+  const actus = actualitesTriees().filter(actualiteEnCours).slice(0, 8);
   if(!actus.length) return '';
   const vivant = ui.role === 'parent';
   const carte = (a, i) => {
@@ -63,6 +63,14 @@ function renderActualitesParent(){
 function actualitesTriees(){
   return (DB.actualitesAffichage||[]).slice().sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''));
 }
+// 27/12/2026 — demande du fondateur : quand la date passe, l'information quitte « À venir » toute seule.
+// Date de fin choisie à la publication ; les anciennes sans date restent 14 jours après leur publication.
+function finActualite(a){
+  if(a.dateFin) return String(a.dateFin).slice(0, 10);
+  if(!a.createdAt) return '';
+  const d = new Date(a.createdAt); d.setDate(d.getDate() + 14); return isoLocal(d);
+}
+function actualiteEnCours(a){ const f = finActualite(a); return !f || f >= todayISO(); }
 /* ---------------------------------------------------------------------
    ANNONCES HORAIRES — console parent (schema.sql section 50)
    Le serveur publie chaque annonce 15 min avant le moment (début des cours,
@@ -243,7 +251,7 @@ async function annulerAbsenceSignalee(id){
   }catch(e){ alert('Erreur : ' + e.message); }
 }
 function renderBandeDefilanteParent(){
-  const actus = actualitesTriees().slice(0, 1);
+  const actus = actualitesTriees().filter(actualiteEnCours).slice(0, 5);
   if(!actus.length) return '';
   const textes = actus.map(a => `<span class="bande-info-item">${escapeHtml(a.texte)}</span>`).join('<span class="bande-info-sep" aria-hidden="true">✦</span>');
   const longueur = actus.reduce((n, a) => n + String(a.texte||'').length, 0);
@@ -259,7 +267,7 @@ function renderBandeDefilanteParent(){
   </section>`;
 }
 function renderInformationsPassees(){
-  const passees = actualitesTriees().slice(1, 9);
+  const passees = actualitesTriees().filter(a => !actualiteEnCours(a)).slice(0, 8);
   if(!passees.length) return '';
   return `<section class="panel actus-panel" aria-labelledby="titreInfosPassees">
     <div class="panel-head"><div><h2 id="titreInfosPassees">🗂️ Informations passées</h2></div></div>
@@ -683,17 +691,26 @@ function renderParentDashboard(){
   return `<div class="view active parent-accueil">
     ${renderBandeDefilanteParent()}
     ${renderAnniversairesParent()}
+    ${renderAnnonceDuMoment()}
+    ${renderZonePersonnelleParent(mesEnfants, ouvert, plusieurs)}
     ${barreRubriques([
       rubrique('p-menu', 'Menu cantine', 'Menu de la cantine', 'shopping-bag', `<div id="secMenu">${renderMenuParent()}</div>`),
       rubrique('p-agenda', 'Agenda', 'Agenda de l’école', 'calendar-days', `<div id="secAgenda">${renderAgendaParent()}</div>`),
       rubrique('p-nouvelles', 'Nouvelles', 'Informations de l’école', 'bell', renderInformationsPassees()),
       rubrique('p-honneur', 'Honneur', 'Tableau d’honneur', 'trophy', renderTableauHonneurParent()),
-      { id: 'p-photos', court: 'Photos', titre: 'Photos et nouvelles de l’école', ic: 'camera', action: "navParent('vie')" },
+      { id: 'p-photos', court: 'Photos', titre: 'Photos et nouvelles de l’école', ic: 'camera', action: "allerVieEcoleAccueil()" },
       rubrique('p-contact', 'Contacter', 'Contacter l’école', 'mail', renderContactEcole()),
     ], { titre: 'Informations publiques de l’école', sous: 'Les mêmes pour tous les parents.', ic: 'school' })}
     ${renderPlateformesEcoleParent()}
-    ${renderAnnonceDuMoment()}
-    ${renderCaseConfidentielle(mesEnfants)}
+    ${renderVieEcoleAccueil()}
+    ${appliInstallee() ? '' : `<button type="button" class="btn btn-install-pwa btn-telecharger btn-telecharger-parent">📲 Télécharger l’application sur mon téléphone</button>`}
+  </div>`;
+}
+// 27/12/2026 — demande du fondateur : comme un fil d'actualité, l'accueil montre d'abord les
+// informations personnelles (case confidentielle), puis les informations publiques, et juste
+// en dessous, sur la même page, les publications de « Vie de l'école ».
+function renderZonePersonnelleParent(mesEnfants, ouvert, plusieurs){
+  return `${renderCaseConfidentielle(mesEnfants)}
     ${ouvert ? `<section id="zoneConfidentielle" class="zone-confidentielle" aria-label="Mon information confidentielle">
     ${renderHerosParent(mesEnfants)}
     ${renderQuestionAppel() ? `<div class="em-rise" style="--i:1">${renderQuestionAppel()}</div>` : ''}
@@ -708,9 +725,19 @@ function renderParentDashboard(){
       { id: 'p-permission', court: 'Permission', titre: 'Demander une permission (sortie avant l’heure…)', ic: 'hand', action: 'permOuvrirParent()' },
       { id: 'p-document', court: 'Document', titre: 'Demander un document', ic: 'file-text', action: 'ouvrirDemandeDocument()' },
     ], { titre: 'C’est vous seul qui voyez ces informations', sous: 'Aucun autre parent n’y a accès.', ic: 'lock' })}
-    </section>` : ''}
-    ${appliInstallee() ? '' : `<button type="button" class="btn btn-install-pwa btn-telecharger btn-telecharger-parent">📲 Télécharger l’application sur mon téléphone</button>`}
-  </div>`;
+    </section>` : ''}`;
+}
+function renderVieEcoleAccueil(){
+  setTimeout(demarrerFil, 0);
+  return `<section class="vie-accueil" id="vieEcoleAccueil" aria-labelledby="titreVieAccueil">
+    <div class="groupe-tete groupe-tete-seule groupe-public">${icone('camera')}<div><h2 id="titreVieAccueil">Vie de l’école</h2><span>Photos, vidéos et nouvelles des événements, pour tous les parents.</span></div></div>
+    <div id="filContenu">${renderFilContenu()}</div>
+  </section>`;
+}
+function allerVieEcoleAccueil(){
+  if(ui.vueParent === 'vie' || ui.vueParent === 'services' || !document.getElementById('vieEcoleAccueil')){ ui.vueParent = 'accueil'; $('#viewContainer').innerHTML = renderParentDashboard(); }
+  const z = document.getElementById('vieEcoleAccueil');
+  if(z) setTimeout(() => z.scrollIntoView({ behavior: (window.EmMotion && EmMotion.prefersReducedMotion()) ? 'auto' : 'smooth', block: 'start' }), 60);
 }
 /* ---------- 05/12/2026 : « Je clique ici pour voir mon information confidentielle » ----------
    Demande du fondateur : à l'ouverture, le parent voit d'abord la bande annonce et l'information
@@ -885,7 +912,7 @@ function navParent(id, ev){
     if(ui.vueParent === 'vie' || ui.vueParent === 'services'){ ui.vueParent = 'accueil'; $('#viewContainer').innerHTML = renderParentDashboard(); }
     window.scrollTo({top:0, behavior: (window.EmMotion && EmMotion.prefersReducedMotion()) ? 'auto' : 'smooth'});
   }
-  else if(id === 'vie'){ ui.vueParent = 'vie'; $('#viewContainer').innerHTML = renderFilParent(); window.scrollTo({top:0}); demarrerFil(); }
+  else if(id === 'vie'){ allerVieEcoleAccueil(); }   // 27/12/2026 : Vie de l'école est sur la page d'accueil
   else if(id === 'msg' || id === 'sugg'){ window.scrollTo({top:0}); toggleBulle(id); }
   else if(id === 'objets'){ ouvrirObjetsPerdus(); }
   else if(id === 'services'){ ui.vueParent = 'services'; $('#viewContainer').innerHTML = renderServicesParent(); window.scrollTo({ top: 0 }); }
