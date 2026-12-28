@@ -43,8 +43,9 @@
 
   // ---- Utilisateur fictif courant
   const ROLES = {
-    direction:  { id: 'demo-direction',  email: 'direction@demo.ecomaz',  page: 'index.html',      libelle: 'Direction',  icone: '🏫', aide: 'Tableau de bord, élèves, scolarité, comptabilité' },
-    secretariat: { id: 'demo-secretariat', email: 'secretariat@demo.ecomaz', page: 'index.html', libelle: 'Secrétariat', icone: '🗂️', aide: 'Inscriptions, scolarité, reçus, rapports' },
+    direction:  { id: 'demo-direction',  email: 'direction@demo.ecomaz',  page: 'index.html',      libelle: 'Direction',  icone: '🏫', aide: 'Tableau de bord, élèves, comptabilité (lecture)' },
+    secretariat: { id: 'demo-secretariat', email: 'secretariat@demo.ecomaz', page: 'index.html', libelle: 'Secrétariat', icone: '🗂️', aide: 'Inscriptions, élèves, vie de l’école, rapports' },
+    comptable:  { id: 'demo-comptable',  email: 'comptable@demo.ecomaz',  page: 'comptable.html',  libelle: 'Comptabilité', icone: '🧮', aide: 'Encaissements, dépenses, salaires, reçus' },
     enseignant: { id: 'demo-enseignant', email: 'enseignant@demo.ecomaz', page: 'enseignant.html', libelle: 'Enseignant', icone: '👩🏾‍🏫', aide: 'Appel, notes, devoirs, pointage' },
     parent:     { id: 'demo-parent',     email: 'parent@demo.ecomaz',     page: 'parent.html',     libelle: 'Parent',     icone: '👨🏾‍👧🏾', aide: 'Suivi de ses enfants, absences, paiements' },
     portier:    { id: 'demo-portier',    email: 'portier@demo.ecomaz',    page: 'portier.html',    libelle: 'Portier',    icone: '🚪', aide: 'Sorties des élèves, personnes autorisées' },
@@ -108,6 +109,10 @@
     function visibles(){
       let r = lignes();
       const enfants = enfantsDuParent();
+      // Comme le vrai serveur (schema.sql section 146) : la comptabilité n'est lue que par le comptable, la direction et la fondation
+      const COMPTA = ['paiements_scolarite','paiements_cotisations','ventes_gadgets','gadgets','depenses','paiements_salaires','budgets_comptables','comptes_syscohada','certifications_fne','recus','journal_compta','personnel_autre'];
+      const pr = profilCourant();
+      if(COMPTA.includes(t) && pr && !['comptable','direction','fondation'].includes(pr.role) && !(pr.role === 'parent' && ['paiements_scolarite','recus'].includes(t))) return [];
       if(t === 'messages_personnel'){ const u = utilisateur(); r = r.filter(l => u && (l.expediteur_id === u.id || l.destinataire_id === u.id)); }
       if(enfants){ if(t === 'eleves') r = r.filter(l => enfants.has(l.id)); else if(r[0] && 'eleve_id' in r[0]) r = r.filter(l => !l.eleve_id || enfants.has(l.eleve_id)); }
       return r;
@@ -134,6 +139,7 @@
         const faits = donnees.map(d => {
           const l = { ...d }; if(!l.id && t !== 'bulletins_commentaires' && t !== 'coefficients_matieres') l.id = uuid();
           if(!l.ecole_id && t !== 'ecoles') l.ecole_id = ECOLE; if(!l.created_at) l.created_at = new Date().toISOString();
+          if(['paiements_scolarite','paiements_cotisations','ventes_gadgets','depenses','paiements_salaires','gadgets','inscriptions_activites','personnel_autre','activites','echeances_scolarite'].includes(t)) l.saisi_le = new Date().toISOString();
           if(op === 'upsert'){ const ex = lignes().find(x => cles.every(k => egal(x[k], l[k]))); if(ex){ Object.assign(ex, d); return ex; } }
           lignes().push(l); return l;
         });
@@ -231,6 +237,9 @@
   }
   const RPC = {
     signaler_presence: () => null, quitter_presence: () => null,
+    // Comptabilité (schema.sql section 146)
+    fixer_frais_scolarite: a => { const c = (T.classes || []).find(x => x.id === a.p_classe); if(c){ c.frais_scolarite = a.p_montant; enregistrer(); } return null; },
+    fixer_loyer_mensuel: a => { if(T.ecoles[0]){ T.ecoles[0].loyer_mensuel = a.p_montant; enregistrer(); } return null; },
     // Pages publiques de la démo
     ecole_preinscription: () => [{ nom_ecole: (T.ecoles[0] || {}).nom_ecole, logo_url: '', classes: (T.classes || []).map(c => c.nom) }],
     preinscrire: (a) => { T.preinscriptions = T.preinscriptions || []; T.preinscriptions.push({ id: uuid(), ecole_id: ECOLE, enfant_prenom: a.p_enfant_prenom, enfant_nom: a.p_enfant_nom, date_naissance: a.p_date_naissance, sexe: a.p_sexe, classe_souhaitee: a.p_classe, parent_nom: a.p_parent_nom, parent_tel: a.p_parent_tel, message: a.p_message, statut: 'nouvelle', created_at: new Date().toISOString() }); enregistrer(); return true; },

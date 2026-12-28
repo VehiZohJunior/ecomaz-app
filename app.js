@@ -252,12 +252,17 @@ const COMPTA_TABS = [
 /* --- Rôles / Interfaces --- */
 const ROLES = {
   enseignant:  {label:'Enseignant(e)', icon:'👩‍🏫', desc:'Notes, présences, emploi du temps', nav:['dashboard','services','mes-taches','cahier-appel','camps-de-base','creer-evaluation','notes','presences-eleves','devoirs','emploi-temps','programmes','rapport-activite','rapports','appels-groupes','permissions','vie-ecole','agenda']},
-  secretariat: {label:'Secrétariat', icon:'🗂️', desc:'Gestion administrative & scolarité', nav:['dashboard','services','mes-taches','bandes-annonces','eleves','liens-parents','renforcement','vie-ecole','agenda','devoirs','cantine','cahier-appel','camps-de-base','notes','presences-eleves','emploi-temps','programmes','pointage-scan','enseignants','presences-enseignants','comptabilite','rapports','registre-notes','appels-groupes','permissions','messagerie','boite-evaluations']},
+  secretariat: {label:'Secrétariat', icon:'🗂️', desc:'Gestion administrative & scolarité', nav:['dashboard','services','mes-taches','bandes-annonces','eleves','liens-parents','renforcement','vie-ecole','agenda','devoirs','cantine','cahier-appel','camps-de-base','notes','presences-eleves','emploi-temps','programmes','pointage-scan','enseignants','presences-enseignants','rapports','registre-notes','appels-groupes','permissions','messagerie','boite-evaluations']},
+  // Comptabilité (2026-12-27) : interface à part, la comptabilité seule — le secrétariat n'y a plus accès
+  comptable:   {label:'Comptabilité', icon:'🧮', desc:'Encaissements, dépenses, salaires, rapports financiers', nav:['comptabilite']},
   direction:   {label:'Direction', icon:'🎩', desc:'Accès complet', nav:'all'},
   fondation:   {label:'Fondation', icon:'🏛️', desc:'Accès complet', nav:'all'},
   parent:      {label:'Parent', icon:'👪', desc:"Suivi de l'enfant", nav:[]},
   portier:     {label:'Portier', icon:'🚪', desc:"Signaler l'arrivée d'un parent", nav:[]},
 };
+// Qui voit la comptabilité (chiffres compris) et qui y saisit — mêmes règles que la base (schema.sql section 146)
+function voitCompta(){ return ['comptable', 'direction', 'fondation'].includes(ui.role); }
+function saisitCompta(){ return ui.role === 'comptable'; }
 const IDLE_TIMEOUT_MS = 10*60*1000; // auto-déconnexion après 10 min d'inactivité
 
 const NOMS = ['Kouassi','Kouamé','Yao','N\'Guessan','Koffi','Bamba','Traoré','Ouattara','Diabaté','Fofana','Coulibaly','Koné','Diarra','Sanogo','Yéo','Assi','Angoran','Kacou','Tanoh','Brou','Zadi','Gnahoré'];
@@ -432,6 +437,7 @@ function nomApplication(nomEcole){
   if(window.ESPACE_FIXE === 'parent') return "EcoMaZ-PARENTS D'ELEVES" + (n ? ' ' + n : '');
   if(window.ESPACE_FIXE === 'portier') return 'EcoMaZ-PORTIER' + (n ? ' ' + n : '');
   if(window.ESPACE_FIXE === 'enseignant') return 'EcoMaZ-ENSEIGNANTS' + (n ? ' ' + n : '');
+  if(window.ESPACE_FIXE === 'comptable') return 'EcoMaZ-COMPTABILITÉ' + (n ? ' ' + n : '');
   return n ? 'EcoMaZ-' + n : 'EcoMaZ';
 }
 // Le nom sous l'icône du téléphone vient du manifeste : on le génère à la volée
@@ -809,7 +815,7 @@ function choixClasse(classes, choisie, onchange, options){
 }
 
 /* ---------- Tableau de bord par rôle et salutations personnalisées ---------- */
-const LIBELLES_ROLES = { direction:'Direction', fondation:'Fondation', secretariat:'Secrétariat', enseignant:'Enseignant', parent:'Parent', portier:'Portier', developpeur:'Développeur' };
+const LIBELLES_ROLES = { direction:'Direction', fondation:'Fondation', secretariat:'Secrétariat', comptable:'Comptabilité', enseignant:'Enseignant', parent:'Parent', portier:'Portier', developpeur:'Développeur' };
 function titreTableauDeBord(role){ return (role || ui.role) === 'enseignant' ? 'Accueil — mes tâches' : 'Tableau de bord ' + (LIBELLES_ROLES[role || ui.role] || ''); }
 // Civilité : fiche enseignant (sexe) pour un enseignant, sinon le choix de la personne
 const TITRES_APPEL = {
@@ -916,7 +922,8 @@ function rafraichirAccueil(){
   else renderView(ui.currentView || 'dashboard');
 }
 function go(view){
-  if(!hasAccess(view)) view = 'dashboard';
+  if(ui.role === 'comptable' && view === 'dashboard') view = 'comptabilite';
+  if(!hasAccess(view)) view = ui.role === 'comptable' ? 'comptabilite' : 'dashboard';
   if(ui.currentView === 'pointage-scan' && view !== 'pointage-scan' && typeof arreterScanPointage === 'function') arreterScanPointage();
   if(view!==('eleves')) ui.eleveProfileId = null;
   $$('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
@@ -934,6 +941,10 @@ function go(view){
 function renderView(view){
   // Parents et portier ont leur propre accueil : ne jamais dessiner un écran du personnel chez eux (audit 26/11/2026)
   if(ui.role === 'parent' || ui.role === 'portier'){ if(DB) rafraichirAccueil(); return; }
+  // Comptabilité en lecture seule pour la direction et la fondation (les boutons de saisie sont masqués, la base refuse aussi)
+  document.body.classList.toggle('compta-lecture', view === 'comptabilite' && ['direction', 'fondation'].includes(ui.role));
+  // Le comptable n'a que la comptabilité : son accueil, c'est elle
+  if(ui.role === 'comptable' && view !== 'comptabilite'){ view = 'comptabilite'; ui.currentView = view; }
   const map = {
     dashboard: renderDashboard,
     eleves: renderEleves,
@@ -1058,7 +1069,7 @@ async function telechargerApplication(bouton){
   if(bouton) bouton.insertAdjacentHTML('afterend', `<div class="aide-install-dyn" role="note">📲 ${aideInstallationTexte()}
     ${boutonOuvrirDansChrome()}
     <br><small>L’application est gratuite et ne prend presque pas de place. Son icône apparaîtra sur l’écran d’accueil du téléphone.
-    Déjà installée ? Ouvrez-la depuis l’écran d’accueil (icône « ${escapeHtml(window.ESPACE_FIXE === 'parent' ? 'EcoMaZ Parents' : window.ESPACE_FIXE === 'portier' ? 'EcoMaZ Portier' : window.ESPACE_FIXE === 'enseignant' ? 'EcoMaZ Enseignants' : 'EcoMaZ')} »).</small></div>`);
+    Déjà installée ? Ouvrez-la depuis l’écran d’accueil (icône « ${escapeHtml(window.ESPACE_FIXE === 'parent' ? 'EcoMaZ Parents' : window.ESPACE_FIXE === 'portier' ? 'EcoMaZ Portier' : window.ESPACE_FIXE === 'comptable' ? 'EcoMaZ Comptabilité' : window.ESPACE_FIXE === 'enseignant' ? 'EcoMaZ Enseignants' : 'EcoMaZ')} »).</small></div>`);
 }
 // 06/12/2026 : le lien ouvert depuis WhatsApp (ou une autre application) s'affiche dans un
 // navigateur intégré qui ne sait pas installer. Sur Android, ce bouton rouvre la même page dans
@@ -1134,6 +1145,7 @@ function applyRoleVisibility(){
 const ESPACES_DEF = [
   { key:'enseignant',  ic:'👩‍🏫' },
   { key:'secretariat', ic:'🗂️' },
+  { key:'comptable',   ic:'🧮' },
   { key:'direction',   ic:'🎩' },
   { key:'fondation',   ic:'🏛️' },
   { key:'parent',      ic:'👪' },
@@ -1400,8 +1412,8 @@ async function showDemandeAcces(){
     const { data: classes } = await sb.rpc('classes_demande', { p_ecole: ecoleId });
     classesHtml = (classes || []).map(c => `<label class="enrol-choix"><input type="checkbox" class="demClasse" value="${escapeHtml(c.id)}"> ${escapeHtml(c.nom)}</label>`).join('') || '<div class="hint">Aucune classe n’est encore créée par l’école.</div>';
   }
-  $('#loginGate').innerHTML = `<div class="login-card"><div class="login-logo">${parent?'👪':enseignant?'👩‍🏫':'🚪'}</div><h1>${escapeHtml(nomApplication(window.ECOLE_VITRINE.nom_ecole))}</h1>
-    <div class="sub" style="font-weight:700;">${parent ? 'Inscription parent' : enseignant ? 'Inscription enseignant' : 'Demande d’accès portier'}</div>
+  $('#loginGate').innerHTML = `<div class="login-card"><div class="login-logo">${parent?'👪':enseignant?'👩‍🏫':fixe === 'comptable'?'🧮':'🚪'}</div><h1>${escapeHtml(nomApplication(window.ECOLE_VITRINE.nom_ecole))}</h1>
+    <div class="sub" style="font-weight:700;">${parent ? 'Inscription parent' : enseignant ? 'Inscription enseignant' : fixe === 'comptable' ? 'Demande d’accès à la comptabilité' : 'Demande d’accès portier'}</div>
     <div class="sub">Compte Google : <strong>${escapeHtml(user.email||'')}</strong></div>
     <form class="pin-pad" onsubmit="return handleDemandeAcces(event)">
       <div class="field" style="text-align:left;margin-bottom:10px;"><label>Vous êtes</label><div class="segmente seg-radio" role="radiogroup" aria-label="Civilité">
@@ -3105,6 +3117,10 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.27-2', nouveautes: {
+    commun: [], parent: [], portier: [],
+    personnel: [ '🧮 Nouvelle interface « Comptabilité » : le comptable voit et saisit toute la comptabilité (encaissements, dépenses, salaires, boutique, cantine, FNE, budget). La direction et la fondation voient tout, sans saisir. Le secrétariat n’a plus accès à la comptabilité.', '🧑‍💼 Une même personne peut tenir le secrétariat et la comptabilité : la direction lui ajoute la fonction « Comptabilité » (Enseignants → Une même personne, plusieurs fonctions). Un nouveau comptable peut aussi s’inscrire avec Google dans l’application EcoMaZ-COMPTABILITÉ ; la direction valide sa demande.', '🕓 Chaque saisie de la comptabilité affiche, discrètement, la date et l’heure où elle a été faite.' ],
+  } },
   { version: '2026.12.27-1', nouveautes: {
     commun: [], portier: [],
     parent: [ '📸 Vie de l’école est maintenant sur votre page d’accueil : d’abord vos informations personnelles, puis les informations publiques, et juste en dessous les photos et nouvelles de l’école, comme un fil d’actualité.', '📰 La bande « À venir » ne montre plus que les informations dont la date n’est pas passée ; les anciennes vont dans « Informations passées ».' ],
@@ -4718,7 +4734,7 @@ async function desactiverDoubleVerification(factorId){
   closeModal(); toast('Double vérification désactivée');
 }
 /* ---------- Plusieurs fonctions pour une même personne (schema.sql section 125) ---------- */
-const LIB_FONCTIONS = { direction: ['Direction', 'Pilotage de l’école, validations, finances'], fondation: ['Fondation', 'Vue d’ensemble, finances'], secretariat: ['Secrétariat', 'Élèves, scolarité, comptabilité, accueil'], enseignant: ['Enseignant(e)', 'Mes classes : appel, devoirs, notes, évaluations'] };
+const LIB_FONCTIONS = { direction: ['Direction', 'Pilotage de l’école, validations, finances'], fondation: ['Fondation', 'Vue d’ensemble, finances'], secretariat: ['Secrétariat', 'Élèves, inscriptions, vie de l’école, accueil'], comptable: ['Comptabilité', 'Encaissements, dépenses, salaires, rapports financiers'], enseignant: ['Enseignant(e)', 'Mes classes : appel, devoirs, notes, évaluations'] };
 async function mesFonctions(){
   try{ const { data, error } = await sb.rpc('mes_fonctions'); if(error) throw error; window.__fonctions = rowsToCamel(data || []); }
   catch(_e){ window.__fonctions = window.__fonctions || []; }
@@ -4754,7 +4770,7 @@ async function choisirFonction(role){
 // Changer de fonction en cours de session : on repasse par le choix (l'appli enseignant renvoie vers l'appli du personnel)
 function changerDeFonction(){
   try{ sessionStorage.removeItem('ecomaz_fonction_choisie'); }catch(_e){}
-  if(window.ESPACE_FIXE === 'enseignant'){ location.href = 'index.html'; return; }
+  if(window.ESPACE_FIXE === 'enseignant' || window.ESPACE_FIXE === 'comptable'){ location.href = 'index.html'; return; }
   location.reload();
 }
 function majBoutonFonction(){
@@ -4781,8 +4797,9 @@ async function entrerSelonRole(){
   // avec laquelle elle entre ; le serveur ne lui montre que les données de cette fonction.
   const fonctions = await mesFonctions();
   if(fonctions.length > 1){
-    if(window.ESPACE_FIXE === 'enseignant'){
-      if(session.role !== 'enseignant' && fonctions.some(f => f.role === 'enseignant')) await passerFonction('enseignant');
+    if(window.ESPACE_FIXE === 'enseignant' || window.ESPACE_FIXE === 'comptable'){
+      const r = window.ESPACE_FIXE;
+      if(session.role !== r && fonctions.some(f => f.role === r)) await passerFonction(r);
     } else if(!window.ESPACE_FIXE){
       let choisie = null; try{ choisie = sessionStorage.getItem('ecomaz_fonction_choisie'); }catch(_e){}
       if(!choisie || !fonctions.some(f => f.role === choisie)){ afficherChoixFonction(fonctions); return; }
@@ -4802,7 +4819,7 @@ async function entrerSelonRole(){
   if(fixe && session.role !== fixe && !window.__apercuDirection){
     await deconnexion();
     ui.role = null;
-    const err = new Error(`Ce compte n'est pas un compte ${fixe === 'parent' ? 'parent' : fixe === 'enseignant' ? 'enseignant' : 'portier'}. Utilisez l'application qui correspond à votre profil.`);
+    const err = new Error(`Ce compte n'est pas un compte ${fixe === 'parent' ? 'parent' : fixe === 'enseignant' ? 'enseignant' : fixe === 'comptable' ? 'de la comptabilité' : 'portier'}. Utilisez l'application qui correspond à votre profil.`);
     err.suspendu = true;
     throw err;
   }
@@ -6264,7 +6281,7 @@ function etapesMiseEnRoute(){
     ...(DB.etatComptes && ensAvecCompte.length ? [{ ok: ensAlertes.length >= ensAvecCompte.length, titre: 'Rappel de l’appel sur le téléphone des enseignants', detail: `${ensAlertes.length} / ${ensAvecCompte.length} enseignant(s) ont activé les alertes — sans elles, le rappel de l’appel n’arrive pas`,
       vue: 'dashboard', bouton: 'Voir qui relancer', action: "ouvrirSection('titreSuiviEns')" }] : []),
     { ok: (DB.paiementsScolarite || []).length > 0, titre: 'Paiements de scolarité enregistrés', detail: (DB.paiementsScolarite || []).length ? `${DB.paiementsScolarite.length} paiement(s)` : 'Aucun paiement saisi : reprenez le cahier de caisse classe par classe (« Versements déjà reçus »)', vue: 'comptabilite', bouton: 'Saisir les versements reçus',
-      action: (DB.echeancesScolarite || []).length && (DB.classes || []).length ? `ui.filters.comptaTab='scolarite'; ui.filters.comptaClasse='${(DB.classes[0] || {}).id}'; go('comptabilite'); setTimeout(() => ouvrirRepriseVersements('${(DB.classes[0] || {}).id}'), 200)` : null },
+      action: saisitCompta() && (DB.echeancesScolarite || []).length && (DB.classes || []).length ? `ui.filters.comptaTab='scolarite'; ui.filters.comptaClasse='${(DB.classes[0] || {}).id}'; go('comptabilite'); setTimeout(() => ouvrirRepriseVersements('${(DB.classes[0] || {}).id}'), 200)` : null },
     { ok: (DB.classes || []).length > 0 && !classeSansEdt, titre: 'Emploi du temps de chaque classe', detail: `${classesAvecEdt.length} / ${(DB.classes || []).length} classe(s) remplie(s)${classeSansEdt ? ' — sans lui, la « Ma journée » des enseignants reste vide' : ''}`, vue: 'emploi-temps', bouton: 'Remplir rapidement',
       action: classeSansEdt ? `ui.filters.ttClasse='${classeSansEdt.id}'; go('emploi-temps'); setTimeout(() => ouvrirRemplissageEdt('${classeSansEdt.id}'), 200)` : null },
     { ok: m.geofenceLatitude != null, titre: 'Zone de l’école (pointage GPS)', detail: m.geofenceLatitude != null ? 'définie' : 'non définie', vue: 'parametres', bouton: 'Paramètres' },
@@ -6505,7 +6522,8 @@ function renderFriseDuJour(classes){
 function renderMiseEnRoute(){
   if(!['direction','fondation','secretariat'].includes(ui.role)) return '';
   // Le secrétariat n'ouvre pas les Paramètres : il voit seulement les étapes qu'il peut faire
-  const etapes = etapesMiseEnRoute().filter(e => ui.role !== 'secretariat' || e.vue !== 'parametres'), faites = etapes.filter(e => e.ok).length;
+  // … et la comptabilité est tenue par le comptable : le secrétariat ne voit pas ses étapes (27/12/2026)
+  const etapes = etapesMiseEnRoute().filter(e => ui.role !== 'secretariat' || (e.vue !== 'parametres' && e.vue !== 'comptabilite')), faites = etapes.filter(e => e.ok).length;
   if(faites === etapes.length) return '';
   const pct = Math.round(100 * faites / etapes.length);
   const ouvert = ui.filters.miseEnRouteOuvert !== false;
@@ -7264,7 +7282,7 @@ const SUJETS_A_TRAITER = [
   { cle:'classes-ens', ic:'✍️', lib:'enseignant(s) inscrit(s) depuis sa console : classes à valider', vue:'enseignants', table:'enseignants', filtre: q => q.not('classes_demandees', 'eq', '{}') },
   { cle:'acces-ens', ic:'👩‍🏫', lib:'inscription(s) enseignant à valider', vue:'enseignants', table:'demandes_acces', filtre: q => q.eq('statut', 'en_attente').eq('role_demande', 'enseignant') },
   { cle:'acces-par', ic:'👪', lib:'inscription(s) parent à valider', vue:'liens-parents', table:'demandes_acces', filtre: q => q.eq('statut', 'en_attente').eq('role_demande', 'parent') },
-  { cle:'acces', ic:'🔑', lib:'demande(s) d’accès portier à valider', vue:'parametres', table:'demandes_acces', filtre: q => q.eq('statut', 'en_attente').eq('role_demande', 'portier'), roles:['direction','fondation'] },
+  { cle:'acces', ic:'🔑', lib:'demande(s) d’accès (portier, comptabilité) à valider', vue:'parametres', table:'demandes_acces', filtre: q => q.eq('statut', 'en_attente').in('role_demande', ['portier', 'comptable']), roles:['direction','fondation'] },
   { cle:'preinsc', ic:'📥', lib:'pré-inscription(s) à rappeler', vue:'eleves', table:'preinscriptions', filtre: q => q.eq('statut', 'nouvelle') },
   { cle:'docs', ic:'📄', lib:'document(s) demandé(s) par les parents', vue:'eleves', table:'demandes_documents', filtre: q => q.eq('statut', 'en_attente') },
   { cle:'corr', ic:'✏️', lib:'correction(s) de fiche proposée(s)', vue:'eleves', table:'corrections_fiches', filtre: q => q.eq('statut', 'en_attente') },
@@ -10572,7 +10590,7 @@ window.addEventListener('online', () => setTimeout(renvoyerNotifsAbsence, 4000))
    --------------------------------------------------------------------- */
 /* ---------- Horaires de cours : qui les a remplis, et remplissage groupé d'après l'emploi du temps ---------- */
 function compteParFonction(enseignantId){ const f = (DB.fonctionsCompte || []).find(x => x.enseignantId === enseignantId); return f ? { id: f.userId, enseignantId } : null; }
-function comptesPersonnel(){ return (DB.profiles || []).filter(p => ['direction','fondation','secretariat','enseignant'].includes(p.role)).sort((a, b) => String(a.nomComplet || '').localeCompare(String(b.nomComplet || ''))); }
+function comptesPersonnel(){ return (DB.profiles || []).filter(p => ['direction','fondation','secretariat','comptable','enseignant'].includes(p.role)).sort((a, b) => String(a.nomComplet || '').localeCompare(String(b.nomComplet || ''))); }
 function fonctionsDe(userId){
   const f = (DB.fonctionsCompte || []).filter(x => x.userId === userId);
   if(f.length) return f;
@@ -10584,11 +10602,11 @@ function renderPlusieursFonctions(){
   const lib = r => (LIB_FONCTIONS[r] || [r])[0];
   const multiples = comptes.filter(p => fonctionsDe(p.id).length > 1);
   return `<details class="panel panneau-fonctions"${multiples.length ? ' open' : ''}>
-    <summary><strong>${icone('users')} Une même personne, plusieurs fonctions</strong> <span class="hint" style="margin:0;">${multiples.length ? multiples.length + ' compte(s) à plusieurs fonctions' : 'directeur qui enseigne, secrétaire qui enseigne…'}</span></summary>
+    <summary><strong>${icone('users')} Une même personne, plusieurs fonctions</strong> <span class="hint" style="margin:0;">${multiples.length ? multiples.length + ' compte(s) à plusieurs fonctions' : 'directeur qui enseigne, secrétaire qui tient aussi la comptabilité…'}</span></summary>
     <p class="hint">Un seul compte, plusieurs fonctions. À la connexion, la personne choisit « Se connecter en tant que … ». Chaque fonction a son espace : en Direction ou au Secrétariat, rien de son espace Enseignant n’apparaît (ni tâches, ni rappels, ni brouillons) ; elle ne le voit qu’en se connectant en tant qu’Enseignant(e).</p>
     <ul class="fc-liste">${comptes.map(p => { const fs = fonctionsDe(p.id); return `<li class="fc-ligne"><div><strong>${escapeHtml(p.nomComplet || 'Compte')}</strong>
       <span class="fc-badges">${fs.map(f => `<span class="badge-etat ${f.role === p.role ? 'ok' : ''}">${escapeHtml(lib(f.role))}${f.enseignantId ? ' · ' + escapeHtml((e => e ? ensFullName(e) : '')(enseignantById(f.enseignantId))) : ''}${f.role === p.role ? ' (en cours)' : ''}${fs.length > 1 && f.role !== p.role ? ` <button type="button" class="lien-discret" aria-label="Retirer la fonction ${escapeHtml(lib(f.role))}" onclick="retirerFonction('${p.id}','${f.role}')">✕</button>` : ''}</span>`).join(' ')}</span></div>
-      <span class="fc-ajout"><select aria-label="Fonction à ajouter à ${escapeHtml(p.nomComplet || 'ce compte')}" id="fcAjout_${p.id}" onchange="document.getElementById('fcFiche_${p.id}').hidden = this.value !== 'enseignant'"><option value="">+ Ajouter une fonction…</option>${['direction','secretariat','enseignant'].concat(ui.role === 'fondation' ? ['fondation'] : []).filter(r => !fs.some(f => f.role === r)).map(r => `<option value="${r}">${escapeHtml(lib(r))}</option>`).join('')}</select>
+      <span class="fc-ajout"><select aria-label="Fonction à ajouter à ${escapeHtml(p.nomComplet || 'ce compte')}" id="fcAjout_${p.id}" onchange="document.getElementById('fcFiche_${p.id}').hidden = this.value !== 'enseignant'"><option value="">+ Ajouter une fonction…</option>${['direction','secretariat','comptable','enseignant'].concat(ui.role === 'fondation' ? ['fondation'] : []).filter(r => !fs.some(f => f.role === r)).map(r => `<option value="${r}">${escapeHtml(lib(r))}</option>`).join('')}</select>
         <select id="fcFiche_${p.id}" hidden aria-label="Fiche enseignant">${(DB.enseignants || []).filter(t => t.statut === 'Actif' && !(DB.profiles || []).some(x => x.enseignantId === t.id && x.id !== p.id) && !(DB.fonctionsCompte || []).some(x => x.enseignantId === t.id && x.userId !== p.id)).map(t => `<option value="${t.id}">${escapeHtml(ensFullName(t))}</option>`).join('')}</select>
         <button type="button" class="btn secondary sm" onclick="const r = document.getElementById('fcAjout_${p.id}').value; if(!r) return; attribuerFonction('${p.id}', r, r === 'enseignant' ? document.getElementById('fcFiche_${p.id}').value : null)">Ajouter</button></span></li>`; }).join('')}</ul>
   </details>`;
@@ -12242,6 +12260,13 @@ function reimprimerSouche(id){
   openRecu({ type:'entree', refId: x.enregistrementId, montant: x.montant, date: x.datePaiement, modePaiement: x.modePaiement, objet: x.objet, personne: e ? eleveFullName(e) : '', sousInfo: e ? classeName(e.classeId) : '' });
 }
 
+// Heure de la saisie, discrète, à côté de chaque ligne (posée par le serveur : schema.sql section 146)
+function heureSaisie(x){
+  const t = x && x.saisiLe; if(!t) return '';
+  const d = new Date(t); if(isNaN(d.getTime())) return '';
+  const h = d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+  return `<small class="saisi-le" title="Saisi le ${d.toLocaleDateString('fr-FR')} à ${h}">saisi ${d.toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit' })} · ${h}</small>`;
+}
 function renderComptabilite(){
   const tab = ui.filters.comptaTab || 'apercu';
   ui.filters.comptaTab = tab;
@@ -12251,17 +12276,16 @@ function renderComptabilite(){
     journal: renderComptaJournal, annees: renderComptaAnnees, budget: renderComptaBudget, fne: renderComptaFne,
     syscohada: renderComptaSyscohada, rapprochement: renderComptaRapprochement,
   };
-  // Les salaires, les dépenses, le journal d'audit, la comparaison annuelle,
-  // le budget, le plan SYSCOHADA et le rapprochement bancaire sont réservés
-  // à Direction/Fondation (aussi dans la base : voir schema.sql section 42) —
-  // le Secrétariat gère la scolarité, les activités et la boutique.
-  const estAdmin = ui.role==='direction' || ui.role==='fondation';
-  const ongletsReserves = ['salaires','depenses','journal','annees','budget','syscohada','rapprochement'];
-  const tabsVisibles = COMPTA_TABS.filter(t => !ongletsReserves.includes(t.id) || estAdmin);
+  // Interface Comptabilité (27/12/2026, schema.sql section 146) : le comptable voit
+  // et saisit tout ; la direction et la fondation voient tout, sans saisir ;
+  // le secrétariat n'a plus accès à la comptabilité.
+  if(!voitCompta()) return `<div class="view active"><div class="panel"><p class="hint">La comptabilité est tenue par le comptable de l’école.</p></div></div>`;
+  const tabsVisibles = COMPTA_TABS;
   const cacheAReinitialiser = {journal:'__journalComptaCache', budget:'__budgetsComptaCache'};
   return `
   <div class="view active">
     ${(setTimeout(centrerOngletActif, 0), '')}
+    ${saisitCompta() ? '' : `<div class="compta-lecture-note" role="note">${icone('eye')}<span><strong>Lecture seule</strong> — vous voyez toute la comptabilité ; les saisies sont faites par le comptable.</span></div>`}
     <div class="subtabs">
       ${tabsVisibles.map(t=>`<button class="subtab ${tab===t.id?'active':''}" onclick="ui.filters.comptaTab='${t.id}'; ${cacheAReinitialiser[t.id]?cacheAReinitialiser[t.id]+'=null; ':''}renderView('comptabilite')">${t.icon} ${t.label}</button>`).join('')}
     </div>
@@ -12532,16 +12556,16 @@ function renderComptaApercu(){
   </div>`).join('') || `<div class="hint">Aucun impayé — bravo ! 🎉</div>`;
 
   const txns = [];
-  DB.paiementsScolarite.forEach(p=>txns.push({date:p.date, type:'in', ic:'🎓', label:`Scolarité — ${escapeHtml(eleveFullName(eleveById(p.eleveId)||{prenom:'—',nom:''}))}`, sub:p.tranche, montant:p.montant}));
-  DB.paiementsCotisations.forEach(p=>{ const act = DB.activites.find(a=>a.id===p.activiteId); txns.push({date:p.date, type:'in', ic:'🎨', label:`Cotisation ${act?escapeHtml(act.nom):''} — ${escapeHtml(eleveFullName(eleveById(p.eleveId)||{prenom:'—',nom:''}))}`, sub:'Activité extra-scolaire', montant:p.montant}); });
-  DB.ventesGadgets.forEach(v=>{ const g = DB.gadgets.find(x=>x.id===v.gadgetId); txns.push({date:v.date, type:'in', ic:'🛍️', label:`Vente ${g?escapeHtml(g.nom):''} ×${v.quantite}`, sub:'Boutique scolaire', montant:v.montantTotal}); });
-  DB.paiementsSalaires.forEach(p=>txns.push({date:p.datePaiement, type:'out', ic:'💵', label:`Salaire — ${escapeHtml(personnelNomById(p.personnelId,p.personnelType))}`, sub:moisLabel(p.mois), montant:p.montant}));
-  DB.depenses.forEach(d=>txns.push({date:d.date, type:'out', ic: d.categorie==='Loyer'?'🏠':'🧾', label:escapeHtml(d.libelle), sub:d.categorie, montant:d.montant}));
+  DB.paiementsScolarite.forEach(p=>txns.push({date:p.date, saisiLe:p.saisiLe, type:'in', ic:'🎓', label:`Scolarité — ${escapeHtml(eleveFullName(eleveById(p.eleveId)||{prenom:'—',nom:''}))}`, sub:p.tranche, montant:p.montant}));
+  DB.paiementsCotisations.forEach(p=>{ const act = DB.activites.find(a=>a.id===p.activiteId); txns.push({date:p.date, saisiLe:p.saisiLe, type:'in', ic:'🎨', label:`Cotisation ${act?escapeHtml(act.nom):''} — ${escapeHtml(eleveFullName(eleveById(p.eleveId)||{prenom:'—',nom:''}))}`, sub:'Activité extra-scolaire', montant:p.montant}); });
+  DB.ventesGadgets.forEach(v=>{ const g = DB.gadgets.find(x=>x.id===v.gadgetId); txns.push({date:v.date, saisiLe:v.saisiLe, type:'in', ic:'🛍️', label:`Vente ${g?escapeHtml(g.nom):''} ×${v.quantite}`, sub:'Boutique scolaire', montant:v.montantTotal}); });
+  DB.paiementsSalaires.forEach(p=>txns.push({date:p.datePaiement, saisiLe:p.saisiLe, type:'out', ic:'💵', label:`Salaire — ${escapeHtml(personnelNomById(p.personnelId,p.personnelType))}`, sub:moisLabel(p.mois), montant:p.montant}));
+  DB.depenses.forEach(d=>txns.push({date:d.date, saisiLe:d.saisiLe, type:'out', ic: d.categorie==='Loyer'?'🏠':'🧾', label:escapeHtml(d.libelle), sub:d.categorie, montant:d.montant}));
   txns.sort((a,b)=>b.date.localeCompare(a.date));
   const recentTxns = txns.filter(t=>inPeriod(t.date)).slice(0,12);
   const txnsHtml = recentTxns.map(t=>`<div class="txn-item">
     <div class="txn-ic ${t.type}">${t.ic}</div>
-    <div class="txn-body"><div class="txn-title">${t.label}</div><div class="txn-sub">${t.sub} · ${fmtDate(t.date)}</div></div>
+    <div class="txn-body"><div class="txn-title">${t.label}</div><div class="txn-sub">${t.sub} · ${fmtDate(t.date)}${heureSaisie(t)}</div></div>
     <div class="amount ${t.type}">${t.type==='in'?'+':'−'} ${fmtFCFA(t.montant)}</div>
   </div>`).join('') || `<div class="hint">Aucune transaction sur cette période.</div>`;
 
@@ -13383,7 +13407,7 @@ function voirHistoriqueScolarite(eleveId){
   const e = eleveById(eleveId);
   const paiements = DB.paiementsScolarite.filter(p=>p.eleveId===eleveId).sort((a,b)=>b.date.localeCompare(a.date));
   const admin = ['direction','fondation'].includes(ui.role);   // modifier / supprimer : direction et fondation (section 97)
-  const rows = paiements.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${p.tranche}</td><td class="amount in">${fmtFCFA(p.montant)}</td><td>${p.modePaiement}</td>
+  const rows = paiements.map(p=>`<tr><td>${fmtDate(p.date)}${heureSaisie(p)}</td><td>${p.tranche}</td><td class="amount in">${fmtFCFA(p.montant)}</td><td>${p.modePaiement}</td>
     <td style="white-space:nowrap;"><button class="icon-btn" title="Reçu" onclick="openRecu({type:'entree', refId:'${p.id}', montant:${p.montant}, date:'${p.date}', modePaiement:${jsArg(p.modePaiement)}, objet:${jsArg('Scolarité — ' + (p.tranche || ''))}, personne:${jsArg(eleveFullName(e))}, sousInfo:${jsArg(classeName(e.classeId))}})">🧾</button>
     ${admin ? `<button class="icon-btn" title="Modifier" onclick="openModifierPaiementScolariteForm('${p.id}')">✏️</button>
     <button class="icon-btn danger" title="Supprimer" onclick="deletePaiementScolarite('${p.id}','${eleveId}')">🗑️</button>` : ''}</td></tr>`).join('');
@@ -13455,7 +13479,8 @@ async function handleSaveFraisScolarite(ev){
   try{
     for(const c of DB.classes){
       const montant = Math.max(0, parseInt(fd.get(`frais_${c.id}`))||0);
-      await dbUpdate('classes', c.id, {fraisScolarite: montant});
+      const { error: errFrais } = await sb.rpc('fixer_frais_scolarite', { p_classe: c.id, p_montant: montant });
+      if(errFrais) throw errFrais;
       DB.fraisScolarite[c.id] = montant;
     }
     closeModal(); toast('Frais de scolarité mis à jour');
@@ -13779,7 +13804,7 @@ function renderComptaVentes(){
   const ventesRows = ventes.slice(0,20).map(v=>{
     const g = DB.gadgets.find(x=>x.id===v.gadgetId);
     const e = v.eleveId ? eleveById(v.eleveId) : null;
-    return `<tr><td>${fmtDate(v.date)}</td><td>${escapeHtml(g?g.nom:'—')}</td><td>${v.quantite}</td><td>${e?escapeHtml(eleveFullName(e)):'<span class="hint">Vente comptoir</span>'}</td><td class="amount in">${fmtFCFA(v.montantTotal)}</td><td>${v.modePaiement}</td>
+    return `<tr><td>${fmtDate(v.date)}${heureSaisie(v)}</td><td>${escapeHtml(g?g.nom:'—')}</td><td>${v.quantite}</td><td>${e?escapeHtml(eleveFullName(e)):'<span class="hint">Vente comptoir</span>'}</td><td class="amount in">${fmtFCFA(v.montantTotal)}</td><td>${v.modePaiement}</td>
       <td><button class="icon-btn" title="Reçu" onclick="openRecu({type:'entree', refId:'${v.id}', montant:${v.montantTotal}, date:'${v.date}', modePaiement:${jsArg(v.modePaiement)}, objet:${jsArg('Boutique — ' + (g ? g.nom : '') + ' ×' + v.quantite)}, personne:${jsArg(e ? eleveFullName(e) : 'Vente comptoir')}, sousInfo:''})">🧾</button></td></tr>`;
   }).join('');
 
@@ -13895,7 +13920,7 @@ function renderComptaSalaires(){
     if(paiement) totalPaye += paiement.montant;
     return `<tr>
       <td>${escapeHtml(p.nom)}</td><td>${escapeHtml(p.poste)}</td><td>${fmtFCFA(p.salaire)}</td>
-      <td>${paiement ? `<span class="badge green">Payé le ${fmtDate(paiement.datePaiement)}</span>` : `<span class="badge red">En attente</span>`}</td>
+      <td>${paiement ? `<span class="badge green">Payé le ${fmtDate(paiement.datePaiement)}</span>${heureSaisie(paiement)}` : `<span class="badge red">En attente</span>`}</td>
       <td style="white-space:nowrap;">
         ${paiement ? `<button class="icon-btn" title="Reçu" onclick="reimprimerRecuSalaire('${paiement.id}')">🧾</button><button class="icon-btn" title="Modifier" onclick="openModifierPaiementSalaireForm('${paiement.id}')">✏️</button><button class="icon-btn danger" title="Annuler le paiement" onclick="annulerPaiementSalaire('${paiement.id}')">✕</button>`
                     : `<button class="btn sm" onclick="payerSalaire('${p.id}','${p.type}','${mois}',${p.salaire})">Payer</button>`}
@@ -14084,7 +14109,7 @@ function renderComptaDepenses(){
   const totalPeriode = list.reduce((s,d)=>s+d.montant,0);
   const loyerCeMois = DB.depenses.find(d=>d.categorie==='Loyer' && d.date.slice(0,7)===thisMonthISO());
 
-  const rows = list.map(d=>`<tr><td>${fmtDate(d.date)}</td><td><span class="badge blue">${d.categorie}</span></td><td>${escapeHtml(d.libelle)}</td><td class="amount out">${fmtFCFA(d.montant)}</td><td>${d.modePaiement}</td>
+  const rows = list.map(d=>`<tr><td>${fmtDate(d.date)}${heureSaisie(d)}</td><td><span class="badge blue">${d.categorie}</span></td><td>${escapeHtml(d.libelle)}</td><td class="amount out">${fmtFCFA(d.montant)}</td><td>${d.modePaiement}</td>
     <td><button class="icon-btn" title="Reçu" onclick="reimprimerRecuDepense('${d.id}')">🧾</button> <button class="icon-btn danger" onclick="deleteDepense('${d.id}')">🗑️</button></td></tr>`).join('');
 
   return `
@@ -14190,7 +14215,7 @@ async function handleSaveLoyerConfig(ev){
   const fd = new FormData(ev.target);
   const loyerMensuel = Math.max(0, parseInt(fd.get('loyerMensuel'))||0);
   try{
-    const { error } = await exigerEffet(sb.from('ecoles').update({ loyer_mensuel: loyerMensuel }).eq('id', session.ecoleId));
+    const { error } = await sb.rpc('fixer_loyer_mensuel', { p_montant: loyerMensuel });
     if(error) throw error;
     DB.meta.loyerMensuel = loyerMensuel;
     closeModal(); toast('Loyer mensuel mis à jour');
@@ -14685,7 +14710,7 @@ async function chargerDemandesAcces(){
     const choisisParParent = (d.eleve_ids || []).map(id => eleveById(id)).filter(Boolean);
     const probables = parent ? (choisisParParent.length ? choisisParParent : enfantsProbables(d)) : [];
     return `<div class="dem-carte"${sure(d) ? ` data-sure="${d.id}"` : ''}>
-      <strong>${parent?'Parent':'Portier'} — ${escapeHtml(d.nom)}</strong>${sure(d) ? ' <span class="badge-etat ok">Sûre</span>' : ''}
+      <strong>${parent ? 'Parent' : d.role_demande === 'comptable' ? 'Comptabilité' : 'Portier'} — ${escapeHtml(d.nom)}</strong>${sure(d) ? ' <span class="badge-etat ok">Sûre</span>' : ''}
       <div class="hint">${escapeHtml(d.email||'')}${d.telephone ? ' · 📱 ' + escapeHtml(d.telephone) : ''}${d.message?` · « ${escapeHtml(d.message)} »`:''}</div>
       ${parent && probables.length ? `<div class="hint" style="margin:8px 0 4px;">${choisisParParent.length ? 'Enfant(s) coché(s) par le parent' : 'Enfant(s) probable(s), d’après les noms'} — vérifiez avant d'approuver :</div>
         ${probables.map(e => `${indiceConfianceParent(d, e)}<label style="display:flex;align-items:center;gap:8px;margin:2px 0;"><input type="checkbox" class="demEnfant_${d.id}" value="${e.id}" checked> ${escapeHtml(eleveFullName(e))} — ${escapeHtml(classeName(e.classeId))} <span class="hint">(parent sur la fiche : ${escapeHtml(e.parentNom || '—')})</span></label>`).join('')}` : ''}
@@ -16331,7 +16356,7 @@ function renderBoiteEvaluations(){
    Présence : un signal « je suis là » par minute tant que l'application
    est à l'écran ; connecté = signal de moins de 2 minutes.
    ===================================================================== */
-const PC_ROLES = ['direction', 'fondation', 'secretariat', 'enseignant'];
+const PC_ROLES = ['direction', 'fondation', 'secretariat', 'comptable', 'enseignant'];
 const pc = { liste: [], parents: null, invitUtilisees: null, parentsOuvert: false, timer: null, signalTimer: null, convAvec: null, convTimer: null, ouvert: false, horsLigneOuvert: false, dernierNonLus: null, envoiEnCours: false };
 
 function pcActif(){ return PC_ROLES.includes(ui.role) && !!session.userId; }
@@ -16691,17 +16716,18 @@ function renderRapports(){
   const f = rapportsFiltres();
   const admin = ['direction', 'fondation'].includes(ui.role), perso = admin || ui.role === 'secretariat', ens = ui.role === 'enseignant';
   const cartes = [];
-  if(perso) cartes.push(carteRapport('📊', 'Rapport général de l’école', `Tout le mois en un seul fichier : synthèse, effectifs par classe, appels, pointage des enseignants, scolarité et impayés${admin ? ', entrées et sorties d’argent' : ''}.`, 'Excel',
+  if(perso) cartes.push(carteRapport('📊', 'Rapport général de l’école', `Tout le mois en un seul fichier : synthèse, effectifs par classe, appels, pointage des enseignants${admin ? ', scolarité et impayés, entrées et sorties d’argent' : ''}.`, 'Excel',
     rapportsChoixMois(), btnRapport('exporterRapportGeneral()', '⬇️ Télécharger le rapport général')));
-  if(perso) cartes.push(carteRapport('📈', 'Rapport financier', 'Encaissements par source, par mode de paiement, par classe et jour par jour, recouvrement et retards, sur la période de votre choix — à imprimer ou en Excel.', 'PDF / Excel',
+  if(admin) cartes.push(carteRapport('📈', 'Rapport financier', 'Encaissements par source, par mode de paiement, par classe et jour par jour, recouvrement et retards, sur la période de votre choix — à imprimer ou en Excel.', 'PDF / Excel',
     '', btnRapport("ui.filters.comptaTab='rapport'; go('comptabilite')", '📈 Ouvrir le rapport financier')));
   if(admin) cartes.push(carteRapport('💰', 'Comptabilité du mois', 'Toutes les entrées et sorties du mois (scolarité, activités, boutique, salaires, dépenses), à ouvrir dans Excel ou à donner au comptable.', 'Excel (CSV)',
     rapportsChoixMois(), btnRapport("rapportsCompta()", '⬇️ Télécharger la comptabilité')));
-  if(perso) cartes.push(carteRapport('🧾', 'Reçus du mois', 'Tous les reçus de paiement du mois, prêts à imprimer ou à enregistrer en PDF.', 'PDF / impression',
+  // Argent : comptabilité, direction, fondation seulement (27/12/2026)
+  if(admin) cartes.push(carteRapport('🧾', 'Reçus du mois', 'Tous les reçus de paiement du mois, prêts à imprimer ou à enregistrer en PDF.', 'PDF / impression',
     rapportsChoixMois(), btnRapport("rapportsRecus()", '🖨️ Ouvrir les reçus')));
   if(perso) cartes.push(carteRapport('📒', 'Registre des notes du jour', 'Les notes du jour du secrétariat (rapport mis au propre, validation) et toutes les notes horodatées du mois.', 'Excel',
     rapportsChoixMois(), btnRapport('rnExporterMois(ui.filters.rapports.mois)', '⬇️ Télécharger le registre')));
-  if(perso) cartes.push(carteRapport('💵', 'Scolarité : qui a payé, qui doit', 'État de chaque élève (dû, payé, reste, prochaine tranche) + une feuille « Impayés seulement » pour les relances.', 'Excel',
+  if(admin) cartes.push(carteRapport('💵', 'Scolarité : qui a payé, qui doit', 'État de chaque élève (dû, payé, reste, prochaine tranche) + une feuille « Impayés seulement » pour les relances.', 'Excel',
     '', btnRapport('exporterScolariteExcel()', '⬇️ Télécharger l’état de la scolarité')));
   if(perso) cartes.push(carteRapport('🧒', 'Liste des élèves', 'Tous les élèves avec parents et téléphones, une feuille par classe.', 'Excel',
     '', btnRapport('exporterElevesExcel()', '⬇️ Télécharger la liste des élèves')));
@@ -16724,7 +16750,7 @@ function renderRapports(){
   const charger = [];
   if(perso) charger.push(carteRapport('🧒', 'Inscrire beaucoup d’élèves d’un coup', 'Téléchargez le modèle Excel, remplissez-le (ou utilisez votre propre liste), puis chargez-le : l’application vérifie tout avant d’enregistrer.', 'Excel',
     '', btnRapport('telechargerModeleImport()', '⬇️ Modèle vide', true) + btnRapport('ouvrirImportEleves()', '⬆️ Charger la liste')));
-  if(perso) charger.push(carteRapport('💵', 'Versements déjà reçus (cahier de caisse)', 'Une photo du cahier de caisse de la classe (ou un PDF, un Excel) suffit : les montants lus sont proposés, vous vérifiez, puis vous enregistrez.', 'Photo / PDF / Excel',
+  if(saisitCompta()) charger.push(carteRapport('💵', 'Versements déjà reçus (cahier de caisse)', 'Une photo du cahier de caisse de la classe (ou un PDF, un Excel) suffit : les montants lus sont proposés, vous vérifiez, puis vous enregistrez.', 'Photo / PDF / Excel',
     rapportsChoixClasse(), btnRapport("ouvrirRepriseVersements(ui.filters.rapports.classeId)", '📷 Charger le cahier de caisse')));
   if(perso) charger.push(carteRapport('🗓️', 'Emploi du temps à partir d’une photo', 'Photographiez l’emploi du temps papier de la classe : il est rempli automatiquement, vous corrigez si besoin.', 'Photo',
     rapportsChoixClasse(), btnRapport("ouvrirRemplissageEdt(ui.filters.rapports.classeId)", '📷 Charger l’emploi du temps')));
@@ -16805,10 +16831,11 @@ async function exporterRapportGeneral(){
       ['ÉLÈVES'], ['Élèves inscrits (actifs)', actifs.length], ['Parents reliés à l’application', actifs.filter(e => relies.has(e.id)).length],
       [], ['APPEL'], ['Jours de classe dans le mois', jours.length], ['Absences enregistrées', presMois.filter(p => p.statut === 'Absent').length], ['Retards enregistrés', presMois.filter(p => p.statut === 'Retard').length], ['Élèves absents 2 fois ou plus', absents.length - 1],
       [], ['ENSEIGNANTS'], ['Enseignants', (DB.enseignants || []).length], ['Retards au pointage', pointMois.filter(p => p.statut === 'Retard').length], ['Absences au pointage', pointMois.filter(p => p.statut === 'Absent').length],
-      [], ['SCOLARITÉ (année en cours)'], ['Total dû', du], ['Total payé', paye], ['Reste à recouvrer', Math.max(0, du - paye)], ['Taux de recouvrement', du ? Math.round(100 * paye / du) + ' %' : '—'],
-      [], ['ARGENT DU MOIS'], ['Entrées', entrees], ...(admin ? [['Sorties', sorties], ['Solde du mois', entrees - sorties]] : []),
+      // L'argent n'apparaît que pour la comptabilité, la direction et la fondation (27/12/2026)
+      ...(voitCompta() ? [[], ['SCOLARITÉ (année en cours)'], ['Total dû', du], ['Total payé', paye], ['Reste à recouvrer', Math.max(0, du - paye)], ['Taux de recouvrement', du ? Math.round(100 * paye / du) + ' %' : '—'],
+      [], ['ARGENT DU MOIS'], ['Entrées', entrees], ...(admin ? [['Sorties', sorties], ['Solde du mois', entrees - sorties]] : [])] : []),
     ];
-    const feuilles = [['Synthèse', synthese], ['Effectifs', effectifs], ['Appels du mois', appels], ['Élèves souvent absents', absents], ['Pointage enseignants', pointage], ['Scolarité', scol], ['Mouvements du mois', mouv]];
+    const feuilles = [['Synthèse', synthese], ['Effectifs', effectifs], ['Appels du mois', appels], ['Élèves souvent absents', absents], ['Pointage enseignants', pointage]].concat(voitCompta() ? [['Scolarité', scol], ['Mouvements du mois', mouv]] : []);
     await ecrireClasseurExcel(feuilles, nomFichierExport('rapport-general-' + mois));
     toast('Rapport général prêt ✔');
   }catch(e){ alert('Rapport impossible : ' + e.message); }
@@ -19269,6 +19296,15 @@ function renderAccueilApp(){
     hero = heroApp({ etiquette: classes.length > 1 ? 'Mes classes' : 'Ma classe', chiffre: `${nbEleves} élève${nbEleves > 1 ? 's' : ''}`,
       ligne: classes.length ? `Appel aujourd’hui : <strong>${faits} / ${classes.length}</strong> classe${classes.length > 1 ? 's' : ''}` : '',
       actions: [{ lib: 'Faire l’appel', ic: 'circle-check', action: "go('presences-eleves')" }, { lib: 'Noter un devoir', ic: 'book', action: "go('devoirs')" }] });
+  } else if(ui.role === 'secretariat'){
+    // Le secrétariat ne voit plus l'argent (interface Comptabilité à part, 27/12/2026)
+    const actifs = (DB.eleves || []).filter(e => e.statut === 'Actif').length;
+    const classes = (DB.classes || []).filter(c => (DB.eleves || []).some(e => e.classeId === c.id && e.statut === 'Actif'));
+    const faits = classes.filter(c => (DB.presencesEleves || []).some(p => p.classeId === c.id && p.date === auj)).length;
+    hero = heroApp({ etiquette: 'Élèves inscrits', chiffre: `${actifs} élève${actifs > 1 ? 's' : ''}`,
+      ligne: `Appel aujourd’hui : <strong>${faits} / ${classes.length}</strong> classes`,
+      actions: [{ lib: 'Inscrire un élève', ic: 'users', action: "go('eleves'); setTimeout(() => openEleveForm(), 80)" },
+        { lib: 'Vie de l’école', ic: 'party-popper', action: "go('vie-ecole')" }] });
   } else {
     const encaisse = (DB.paiementsScolarite || []).filter(p => String(p.date || '').slice(0, 7) === mois).reduce((t, p) => t + Number(p.montant || 0), 0)
       + (DB.paiementsCotisations || []).filter(p => String(p.date || '').slice(0, 7) === mois).reduce((t, p) => t + Number(p.montant || 0), 0);
@@ -19276,7 +19312,7 @@ function renderAccueilApp(){
     const faits = classes.filter(c => (DB.presencesEleves || []).some(p => p.classeId === c.id && p.date === auj)).length;
     hero = heroApp({ etiquette: `Encaissé — ${moisLabel(mois)}`, chiffre: fmtFCFA(encaisse), montant: true,
       ligne: `Appel aujourd’hui : <strong>${faits} / ${classes.length}</strong> classes`,
-      actions: [{ lib: 'Encaisser', ic: 'plus', action: "ui.filters.comptaTab='scolarite'; go('comptabilite')" },
+      actions: [{ lib: 'Comptabilité', ic: 'wallet', action: "ui.filters.comptaTab='apercu'; go('comptabilite')" },
         ui.role === 'secretariat' ? { lib: 'Inscrire un élève', ic: 'users', action: "go('eleves'); setTimeout(() => openEleveForm(), 80)" }
           : { lib: 'Rapport du mois', ic: 'file-text', action: 'ouvrirRapportMois()' }] });
   }

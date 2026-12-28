@@ -27,7 +27,7 @@ function choixClasse(classes, choisie, onchange, options){
 }
 
 /* ---------- Tableau de bord par rôle et salutations personnalisées ---------- */
-const LIBELLES_ROLES = { direction:'Direction', fondation:'Fondation', secretariat:'Secrétariat', enseignant:'Enseignant', parent:'Parent', portier:'Portier', developpeur:'Développeur' };
+const LIBELLES_ROLES = { direction:'Direction', fondation:'Fondation', secretariat:'Secrétariat', comptable:'Comptabilité', enseignant:'Enseignant', parent:'Parent', portier:'Portier', developpeur:'Développeur' };
 function titreTableauDeBord(role){ return (role || ui.role) === 'enseignant' ? 'Accueil — mes tâches' : 'Tableau de bord ' + (LIBELLES_ROLES[role || ui.role] || ''); }
 // Civilité : fiche enseignant (sexe) pour un enseignant, sinon le choix de la personne
 const TITRES_APPEL = {
@@ -134,7 +134,8 @@ function rafraichirAccueil(){
   else renderView(ui.currentView || 'dashboard');
 }
 function go(view){
-  if(!hasAccess(view)) view = 'dashboard';
+  if(ui.role === 'comptable' && view === 'dashboard') view = 'comptabilite';
+  if(!hasAccess(view)) view = ui.role === 'comptable' ? 'comptabilite' : 'dashboard';
   if(ui.currentView === 'pointage-scan' && view !== 'pointage-scan' && typeof arreterScanPointage === 'function') arreterScanPointage();
   if(view!==('eleves')) ui.eleveProfileId = null;
   $$('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
@@ -152,6 +153,10 @@ function go(view){
 function renderView(view){
   // Parents et portier ont leur propre accueil : ne jamais dessiner un écran du personnel chez eux (audit 26/11/2026)
   if(ui.role === 'parent' || ui.role === 'portier'){ if(DB) rafraichirAccueil(); return; }
+  // Comptabilité en lecture seule pour la direction et la fondation (les boutons de saisie sont masqués, la base refuse aussi)
+  document.body.classList.toggle('compta-lecture', view === 'comptabilite' && ['direction', 'fondation'].includes(ui.role));
+  // Le comptable n'a que la comptabilité : son accueil, c'est elle
+  if(ui.role === 'comptable' && view !== 'comptabilite'){ view = 'comptabilite'; ui.currentView = view; }
   const map = {
     dashboard: renderDashboard,
     eleves: renderEleves,
@@ -276,7 +281,7 @@ async function telechargerApplication(bouton){
   if(bouton) bouton.insertAdjacentHTML('afterend', `<div class="aide-install-dyn" role="note">📲 ${aideInstallationTexte()}
     ${boutonOuvrirDansChrome()}
     <br><small>L’application est gratuite et ne prend presque pas de place. Son icône apparaîtra sur l’écran d’accueil du téléphone.
-    Déjà installée ? Ouvrez-la depuis l’écran d’accueil (icône « ${escapeHtml(window.ESPACE_FIXE === 'parent' ? 'EcoMaZ Parents' : window.ESPACE_FIXE === 'portier' ? 'EcoMaZ Portier' : window.ESPACE_FIXE === 'enseignant' ? 'EcoMaZ Enseignants' : 'EcoMaZ')} »).</small></div>`);
+    Déjà installée ? Ouvrez-la depuis l’écran d’accueil (icône « ${escapeHtml(window.ESPACE_FIXE === 'parent' ? 'EcoMaZ Parents' : window.ESPACE_FIXE === 'portier' ? 'EcoMaZ Portier' : window.ESPACE_FIXE === 'comptable' ? 'EcoMaZ Comptabilité' : window.ESPACE_FIXE === 'enseignant' ? 'EcoMaZ Enseignants' : 'EcoMaZ')} »).</small></div>`);
 }
 // 06/12/2026 : le lien ouvert depuis WhatsApp (ou une autre application) s'affiche dans un
 // navigateur intégré qui ne sait pas installer. Sur Android, ce bouton rouvre la même page dans
@@ -352,6 +357,7 @@ function applyRoleVisibility(){
 const ESPACES_DEF = [
   { key:'enseignant',  ic:'👩‍🏫' },
   { key:'secretariat', ic:'🗂️' },
+  { key:'comptable',   ic:'🧮' },
   { key:'direction',   ic:'🎩' },
   { key:'fondation',   ic:'🏛️' },
   { key:'parent',      ic:'👪' },
@@ -618,8 +624,8 @@ async function showDemandeAcces(){
     const { data: classes } = await sb.rpc('classes_demande', { p_ecole: ecoleId });
     classesHtml = (classes || []).map(c => `<label class="enrol-choix"><input type="checkbox" class="demClasse" value="${escapeHtml(c.id)}"> ${escapeHtml(c.nom)}</label>`).join('') || '<div class="hint">Aucune classe n’est encore créée par l’école.</div>';
   }
-  $('#loginGate').innerHTML = `<div class="login-card"><div class="login-logo">${parent?'👪':enseignant?'👩‍🏫':'🚪'}</div><h1>${escapeHtml(nomApplication(window.ECOLE_VITRINE.nom_ecole))}</h1>
-    <div class="sub" style="font-weight:700;">${parent ? 'Inscription parent' : enseignant ? 'Inscription enseignant' : 'Demande d’accès portier'}</div>
+  $('#loginGate').innerHTML = `<div class="login-card"><div class="login-logo">${parent?'👪':enseignant?'👩‍🏫':fixe === 'comptable'?'🧮':'🚪'}</div><h1>${escapeHtml(nomApplication(window.ECOLE_VITRINE.nom_ecole))}</h1>
+    <div class="sub" style="font-weight:700;">${parent ? 'Inscription parent' : enseignant ? 'Inscription enseignant' : fixe === 'comptable' ? 'Demande d’accès à la comptabilité' : 'Demande d’accès portier'}</div>
     <div class="sub">Compte Google : <strong>${escapeHtml(user.email||'')}</strong></div>
     <form class="pin-pad" onsubmit="return handleDemandeAcces(event)">
       <div class="field" style="text-align:left;margin-bottom:10px;"><label>Vous êtes</label><div class="segmente seg-radio" role="radiogroup" aria-label="Civilité">

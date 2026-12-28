@@ -6681,3 +6681,453 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function affichage_ecole(uuid) from public;
 grant execute on function affichage_ecole(uuid) to anon, authenticated;
+
+alter type role_utilisateur add value if not exists 'comptable';
+-- =====================================================================
+-- 146. INTERFACE COMPTABILITÉ : LE COMPTABLE SAISIT, LA DIRECTION ET LA
+--      FONDATION VOIENT, LE SECRÉTARIAT N'Y A PLUS ACCÈS (2026-12-27)
+-- =====================================================================
+-- Demande du fondateur : « coupe et copie tout ce qui se retrouve dans
+-- comptabilité … ferme tous les accès de la comptabilité au secrétariat …
+-- le comptable saisit tout et voit tout. La direction ne peut pas saisir,
+-- mais voit tout. La fondation ne peut pas saisir, mais voit aussi toute
+-- la comptabilité. » Aucune donnée n'est déplacée ni supprimée : seules
+-- les règles d'accès changent. Une même personne peut avoir les deux
+-- fonctions (Secrétariat + Comptabilité) grâce aux fonctions multiples
+-- (section 125). Chaque saisie garde l'heure à laquelle elle a été faite.
+-- (La valeur 'comptable' du type role_utilisateur est ajoutée à part,
+--  juste avant cette section : alter type ... add value 'comptable'.)
+
+create or replace function est_comptable() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(mon_role()::text = 'comptable', false)
+$$;
+create or replace function voit_compta() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(mon_role()::text in ('comptable', 'direction', 'fondation'), false)
+$$;
+revoke all on function est_comptable(), voit_compta() from public, anon;
+grant execute on function est_comptable(), voit_compta() to authenticated;
+
+-- Tables de la comptabilité : lecture comptable + direction + fondation ; saisie comptable seul
+do $$
+declare t text; p record;
+begin
+  foreach t in array array['paiements_scolarite','paiements_cotisations','ventes_gadgets','gadgets','depenses',
+                           'paiements_salaires','budgets_comptables','comptes_syscohada','certifications_fne'] loop
+    for p in select policyname from pg_policies where schemaname = 'public' and tablename = t
+               and policyname not in ('double verification', 'acces support developpeur')
+               and policyname not like '%parent' loop
+      execute format('drop policy %I on public.%I', p.policyname, t);
+    end loop;
+    execute format('create policy "compta lecture" on public.%I for select using (ecole_id = mon_ecole_id() and voit_compta())', t);
+    execute format('create policy "compta saisie" on public.%I for insert with check (ecole_id = mon_ecole_id() and est_comptable())', t);
+    execute format('create policy "compta correction" on public.%I for update using (ecole_id = mon_ecole_id() and est_comptable()) with check (ecole_id = mon_ecole_id() and est_comptable())', t);
+    execute format('create policy "compta suppression" on public.%I for delete using (ecole_id = mon_ecole_id() and est_comptable())', t);
+  end loop;
+end $$;
+
+-- Échéancier de scolarité : paramétré par le comptable ou la direction ; lu aussi par les parents
+drop policy if exists "acces echeances_scolarite" on echeances_scolarite;
+drop policy if exists "lecture echeances_scolarite" on echeances_scolarite;
+drop policy if exists "compta lecture" on echeances_scolarite;
+drop policy if exists "compta parametrage" on echeances_scolarite;
+create policy "compta lecture" on echeances_scolarite for select using (
+  ecole_id = mon_ecole_id() and (voit_compta() or coalesce(est_parent(), false)));
+create policy "compta parametrage" on echeances_scolarite for all
+  using (ecole_id = mon_ecole_id() and (est_comptable() or est_admin()))
+  with check (ecole_id = mon_ecole_id() and (est_comptable() or est_admin()));
+
+-- Personnel non enseignant (paie) : comptable et direction
+drop policy if exists "acces personnel_autre" on personnel_autre;
+drop policy if exists "compta lecture" on personnel_autre;
+drop policy if exists "compta gestion" on personnel_autre;
+create policy "compta lecture" on personnel_autre for select using (ecole_id = mon_ecole_id() and voit_compta());
+create policy "compta gestion" on personnel_autre for all
+  using (ecole_id = mon_ecole_id() and (est_comptable() or est_admin()))
+  with check (ecole_id = mon_ecole_id() and (est_comptable() or est_admin()));
+
+-- Activités extra-scolaires et cantine : le comptable fixe les tarifs et inscrit (le secrétariat garde les groupes d'appel)
+drop policy if exists "compta activites" on activites;
+create policy "compta activites" on activites for all
+  using (ecole_id = mon_ecole_id() and est_comptable()) with check (ecole_id = mon_ecole_id() and est_comptable());
+drop policy if exists "compta inscriptions" on inscriptions_activites;
+create policy "compta inscriptions" on inscriptions_activites for all
+  using (ecole_id = mon_ecole_id() and est_comptable()) with check (ecole_id = mon_ecole_id() and est_comptable());
+
+-- Reçus, journal d'audit, paiements Mobile Money : lecture comptable + direction + fondation
+drop policy if exists "lecture recus personnel" on recus;
+create policy "lecture recus personnel" on recus for select using (ecole_id = mon_ecole_id() and voit_compta());
+drop policy if exists "lecture journal_compta" on journal_compta;
+create policy "lecture journal_compta" on journal_compta for select using (ecole_id = mon_ecole_id() and voit_compta());
+drop policy if exists "lecture paiements_en_ligne" on paiements_en_ligne;
+create policy "lecture paiements_en_ligne" on paiements_en_ligne for select using (ecole_id = mon_ecole_id() and voit_compta());
+
+-- FNE : réglage par la direction ou le comptable
+drop policy if exists "gestion fne_config" on fne_config;
+create policy "gestion fne_config" on fne_config for all
+  using (ecole_id = mon_ecole_id() and (est_admin() or est_comptable()))
+  with check (ecole_id = mon_ecole_id() and (est_admin() or est_comptable()));
+
+-- Salaires des enseignants : lus par le comptable (pour payer), fixés par la direction
+drop policy if exists "acces salaires_enseignants" on salaires_enseignants;
+drop policy if exists "lecture salaires_enseignants" on salaires_enseignants;
+drop policy if exists "gestion salaires_enseignants" on salaires_enseignants;
+create policy "lecture salaires_enseignants" on salaires_enseignants for select using (ecole_id = mon_ecole_id() and voit_compta());
+create policy "gestion salaires_enseignants" on salaires_enseignants for all
+  using (ecole_id = mon_ecole_id() and est_admin()) with check (ecole_id = mon_ecole_id() and est_admin());
+
+-- Ce dont le comptable a besoin pour travailler, en lecture seule :
+-- les élèves (nom, classe, parent à relancer) et les noms du personnel (journal, paie)
+drop policy if exists "lecture eleves" on eleves;
+create policy "lecture eleves" on eleves for select using (
+  ecole_id = mon_ecole_id() and (est_perso_admin() or est_comptable() or classe_id = any (mes_classes())));
+drop policy if exists "lecture profils" on profiles;
+create policy "lecture profils" on profiles for select using (
+  id = auth.uid() or (ecole_id = mon_ecole_id() and (est_perso_admin() or (est_comptable() and role::text <> 'parent'))));
+
+-- Fonctions multiples : « Comptabilité » est une fonction comme les autres
+alter table fonctions_compte drop constraint if exists fonctions_compte_role_check;
+alter table fonctions_compte add constraint fonctions_compte_role_check
+  check (role::text in ('direction', 'fondation', 'secretariat', 'comptable', 'enseignant'));
+
+-- Inscription d'un comptable (application de la comptabilité), validée par la direction seule
+alter table demandes_acces drop constraint if exists demandes_acces_role_demande_check;
+alter table demandes_acces add constraint demandes_acces_role_demande_check
+  check (role_demande in ('parent', 'portier', 'enseignant', 'comptable'));
+drop policy if exists "lecture demandes acces" on demandes_acces;
+create policy "lecture demandes acces" on demandes_acces for select using (
+  user_id = auth.uid() or (ecole_id = mon_ecole_id() and est_perso_admin() and (role_demande <> 'comptable' or est_admin())));
+
+-- Messagerie entre collègues : le comptable écrit et reçoit
+drop policy if exists "messages personnel envoi" on messages_personnel;
+create policy "messages personnel envoi" on messages_personnel for insert with check (
+  est_personnel() and expediteur_id = auth.uid() and ecole_id = mon_ecole_id() and lu_at is null
+  and exists (select 1 from profiles d where d.id = destinataire_id and d.ecole_id = mon_ecole_id()
+              and d.role::text in ('direction','fondation','secretariat','comptable','enseignant')));
+
+-- Frais de scolarité par classe et loyer : fixés depuis la comptabilité (comptable ou direction)
+create or replace function fixer_frais_scolarite(p_classe text, p_montant numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not (est_comptable() or est_admin()) then raise exception 'Réservé à la comptabilité'; end if;
+  if p_montant is null or p_montant < 0 then raise exception 'Montant invalide'; end if;
+  update classes set frais_scolarite = p_montant where id = p_classe and ecole_id = mon_ecole_id();
+  if not found then raise exception 'Classe introuvable'; end if;
+end $$;
+create or replace function fixer_loyer_mensuel(p_montant numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not (est_comptable() or est_admin()) then raise exception 'Réservé à la comptabilité'; end if;
+  if p_montant is null or p_montant < 0 then raise exception 'Montant invalide'; end if;
+  update ecoles set loyer_mensuel = p_montant where id = mon_ecole_id();
+end $$;
+revoke all on function fixer_frais_scolarite(text, numeric), fixer_loyer_mensuel(numeric) from public, anon;
+grant execute on function fixer_frais_scolarite(text, numeric), fixer_loyer_mensuel(numeric) to authenticated;
+
+-- Heure de chaque saisie : posée par le serveur (impossible à antidater), jamais modifiée ensuite.
+-- Les saisies d'avant reprennent l'heure notée dans le journal d'audit quand elle existe.
+create or replace function fixer_saisi_le() returns trigger
+language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then new.saisi_le := now(); else new.saisi_le := old.saisi_le; end if;
+  return new;
+end $$;
+do $$
+declare t text;
+begin
+  foreach t in array array['paiements_scolarite','paiements_cotisations','ventes_gadgets','depenses','paiements_salaires',
+                           'gadgets','inscriptions_activites','personnel_autre','activites','echeances_scolarite'] loop
+    execute format('alter table public.%I add column if not exists saisi_le timestamptz', t);
+    execute format('update public.%I x set saisi_le = j.quand from (select enregistrement_id, min(created_at) quand from journal_compta
+                    where table_cible = %L and action = ''creation'' group by 1) j where j.enregistrement_id = x.id and x.saisi_le is null', t, t);
+    execute format('alter table public.%I alter column saisi_le set default now()', t);
+    execute format('drop trigger if exists fixer_saisi_le on public.%I', t);
+    execute format('create trigger fixer_saisi_le before insert or update on public.%I for each row execute function fixer_saisi_le()', t);
+  end loop;
+end $$;
+
+-- Vue des enseignants : le salaire est visible par le comptable aussi
+do $$
+declare v text := pg_get_viewdef('public.enseignants_lecture'::regclass);
+begin
+  if position('WHEN est_admin() THEN COALESCE(' in v) > 0 then
+    execute 'create or replace view public.enseignants_lecture as '
+      || replace(v, 'WHEN est_admin() THEN COALESCE(', 'WHEN voit_compta() THEN COALESCE(');
+  end if;
+end $$;
+
+-- Aucun versement ne se perd : un élève qui a des paiements ne peut être supprimé que par
+-- la comptabilité ou la direction (sinon : le passer en « Inactif », réversible)
+create or replace function proteger_versements_eleve() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not voit_compta()
+     and (exists (select 1 from paiements_scolarite where eleve_id = old.id)
+          or exists (select 1 from paiements_cotisations where eleve_id = old.id)) then
+    raise exception 'Cet élève a des versements enregistrés : passez sa fiche en « Inactif » au lieu de la supprimer';
+  end if;
+  return old;
+end $$;
+drop trigger if exists proteger_versements_eleve on eleves;
+create trigger proteger_versements_eleve before delete on eleves for each row execute function proteger_versements_eleve();
+CREATE OR REPLACE FUNCTION public.est_personnel()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(mon_role()::text in ('direction','fondation','secretariat','comptable','enseignant'), false)
+$function$;
+
+CREATE OR REPLACE FUNCTION public.attribuer_fonction(p_user uuid, p_role text, p_enseignant uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare p profiles;
+begin
+  if not coalesce(est_admin(), false) then raise exception 'Réservé à la direction et à la fondation'; end if;
+  if p_role not in ('direction', 'fondation', 'secretariat', 'comptable', 'enseignant') then raise exception 'Fonction invalide'; end if;
+  if p_role = 'fondation' and mon_role() <> 'fondation' then raise exception 'Seule la fondation peut attribuer la fonction Fondation'; end if;
+  select * into p from profiles where id = p_user and ecole_id = mon_ecole_id();
+  if not found or p.role::text not in ('direction', 'fondation', 'secretariat', 'comptable', 'enseignant') then raise exception 'Compte du personnel introuvable dans votre école'; end if;
+  if p_role = 'enseignant' then
+    if p_enseignant is null or not exists (select 1 from enseignants e where e.id = p_enseignant and e.ecole_id = mon_ecole_id()) then raise exception 'Choisissez la fiche enseignant'; end if;
+    if exists (select 1 from profiles x where x.enseignant_id = p_enseignant and x.id <> p_user)
+       or exists (select 1 from fonctions_compte x where x.enseignant_id = p_enseignant and x.user_id <> p_user) then
+      raise exception 'Cette fiche enseignant est déjà reliée à un autre compte'; end if;
+  end if;
+  -- la fonction actuelle d'abord
+  insert into fonctions_compte (user_id, ecole_id, role, enseignant_id)
+    values (p.id, p.ecole_id, p.role, case when p.role = 'enseignant' then p.enseignant_id end)
+    on conflict (user_id, role) do nothing;
+  insert into fonctions_compte (user_id, ecole_id, role, enseignant_id)
+    values (p.id, p.ecole_id, p_role::role_utilisateur, case when p_role = 'enseignant' then p_enseignant end)
+    on conflict (user_id, role) do update set enseignant_id = excluded.enseignant_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.mes_fonctions()
+ RETURNS TABLE(role text, enseignant_id uuid, active boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select f.role::text, f.enseignant_id, f.role = (select p.role from profiles p where p.id = auth.uid())
+  from fonctions_compte f where f.user_id = auth.uid() and f.ecole_id = mon_ecole_id()
+  order by array_position(array['direction','fondation','secretariat','comptable','enseignant'], f.role::text);
+$function$;
+
+CREATE OR REPLACE FUNCTION public.mes_bandes_annonces(p_espace text)
+ RETURNS TABLE(id uuid, titre text, message text, style text, affiche text, date_fin date)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_role text := coalesce(mon_role()::text, ''); v_espace text;
+begin
+  if auth.uid() is null then raise exception 'Non authentifié'; end if;
+  v_espace := case
+    when v_role = 'parent' then 'parents'
+    when v_role = 'portier' then 'portier'
+    when v_role = 'enseignant' then 'enseignants'
+    when v_role = 'comptable' then 'administration'
+    when v_role in ('direction','fondation','secretariat') then
+      case when p_espace in ('parents','enseignants','administration','portier') then p_espace else 'administration' end
+    else null end;
+  if v_espace is null then return; end if;
+  return query select b.id, b.titre, b.message, b.style, b.affiche, b.date_fin
+    from bandes_annonces b
+    where b.ecole_id = mon_ecole_id() and b.actif and v_espace = any(b.cibles)
+      and current_date between b.date_debut and b.date_fin
+    order by case b.style when 'important' then 0 when 'fete' then 1 else 2 end, b.created_at desc
+    limit 5;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.personnel_connecte()
+ RETURNS TABLE(id uuid, nom text, role text, civilite text, en_ligne boolean, vu_le timestamp with time zone, non_lus integer, photo_maj timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select p.id,
+         coalesce(nullif(btrim(p.nom_complet), ''), 'Sans nom'),
+         p.role::text, p.civilite,
+         coalesce(pp.vu_le > now() - interval '2 minutes', false),
+         pp.vu_le,
+         (select count(*)::int from messages_personnel m
+           where m.destinataire_id = auth.uid() and m.expediteur_id = p.id and m.lu_at is null),
+         ph.maj
+  from profiles p
+  left join presence_personnel pp on pp.user_id = p.id
+  left join photos_profils ph on ph.user_id = p.id
+  where est_personnel() and double_verification_ok()
+    and p.ecole_id = mon_ecole_id() and p.id <> auth.uid()
+    and p.role::text in ('direction','fondation','secretariat','comptable','enseignant','portier')
+  order by 5 desc, 2;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.signaler_presence()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if coalesce(mon_role()::text, '') not in ('direction','fondation','secretariat','comptable','enseignant','parent','portier') then return; end if;
+  if not double_verification_ok() then return; end if;
+  insert into presence_personnel (user_id, ecole_id, vu_le) values (auth.uid(), mon_ecole_id(), now())
+  on conflict (user_id) do update set ecole_id = excluded.ecole_id, vu_le = now();
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.traiter_demande_acces(p_id uuid, p_approuver boolean, p_eleve_ids uuid[] DEFAULT '{}'::uuid[], p_classe_ids text[] DEFAULT '{}'::text[], p_enseignant_id uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+
+declare d demandes_acces%rowtype; e uuid; v_ens uuid; v_mat text; v_prenom text; v_nom text;
+
+begin
+
+  select * into d from demandes_acces where id = p_id for update;
+
+  if not found or d.ecole_id is distinct from mon_ecole_id() or not est_perso_admin() then
+
+    raise exception 'Demande introuvable ou accès refusé';
+
+  end if;
+
+  if d.statut <> 'en_attente' then raise exception 'Demande déjà traitée'; end if;
+
+  if not p_approuver then
+
+    update demandes_acces set statut='refusee', traite_par=auth.uid() where id=p_id;
+
+    return;
+
+  end if;
+
+  if d.role_demande = 'comptable' and not est_admin() then
+    raise exception 'Seule la direction peut approuver un comptable';
+  end if;
+  if d.role_demande = 'portier' and not est_admin() then
+
+    raise exception 'Seule la direction peut approuver un portier';
+
+  end if;
+
+  if d.role_demande = 'parent' and coalesce(array_length(p_eleve_ids,1),0) = 0 then
+
+    raise exception 'Choisissez au moins un enfant pour ce parent';
+
+  end if;
+
+  if d.role_demande = 'enseignant' and coalesce(array_length(p_classe_ids,1),0) = 0 then
+
+    raise exception 'Choisissez au moins une classe pour cet enseignant';
+
+  end if;
+
+  if exists (select 1 from profiles where id = d.user_id) then
+
+    raise exception 'Ce compte a déjà un profil';
+
+  end if;
+
+
+
+  if d.role_demande = 'enseignant' then
+
+    if exists (select 1 from unnest(p_classe_ids) c where not exists (select 1 from classes where id = c and ecole_id = d.ecole_id)) then
+
+      raise exception 'Classe invalide';
+
+    end if;
+
+    if p_enseignant_id is not null then
+
+      -- fiche déjà créée par l'école : on la relie (si elle n'a pas déjà un compte)
+
+      if not exists (select 1 from enseignants where id = p_enseignant_id and ecole_id = d.ecole_id)
+
+         or exists (select 1 from profiles where enseignant_id = p_enseignant_id) then
+
+        raise exception 'Fiche enseignant invalide ou déjà reliée à un compte';
+
+      end if;
+
+      update enseignants set classes_assignees = p_classe_ids, statut = 'Actif', sexe = coalesce(sexe, d.civilite),
+
+        telephone = coalesce(nullif(d.telephone, ''), telephone) where id = p_enseignant_id;
+
+      v_ens := p_enseignant_id;
+
+    else
+
+      if d.nom_famille <> '' and d.prenom <> '' then
+
+        -- NOM et prénoms saisis séparément par l'enseignant : aucun découpage à deviner
+
+        v_nom := upper(trim(d.nom_famille)); v_prenom := trim(d.prenom);
+
+      else
+
+        v_nom := upper(split_part(trim(d.nom), ' ', array_length(string_to_array(trim(d.nom), ' '), 1)));
+
+        v_prenom := trim(regexp_replace(trim(d.nom), '\s+\S+$', ''));
+
+        if v_prenom = '' then v_prenom := v_nom; end if;
+
+      end if;
+
+      select 'ENS-' || lpad((coalesce(max(nullif(regexp_replace(matricule, '\D', '', 'g'), '')::int), 0) + 1)::text, 3, '0')
+
+        into v_mat from enseignants where ecole_id = d.ecole_id and matricule like 'ENS-%';
+
+      insert into enseignants (ecole_id, matricule, nom, prenom, sexe, telephone, classes_assignees, statut, date_embauche)
+
+        values (d.ecole_id, v_mat, v_nom, v_prenom, d.civilite, d.telephone, p_classe_ids, 'Actif', current_date)
+
+        returning id into v_ens;
+
+    end if;
+
+    insert into profiles (id, ecole_id, role, nom_complet, enseignant_id, civilite, nom_appel)
+
+      values (d.user_id, d.ecole_id, 'enseignant', d.nom, v_ens, d.civilite,
+
+              case when d.civilite is not null then d.nom end);
+
+  else
+
+    insert into profiles (id, ecole_id, role, nom_complet, civilite)
+
+      values (d.user_id, d.ecole_id, d.role_demande::role_utilisateur, d.nom, d.civilite);
+
+  end if;
+
+
+
+  if d.role_demande = 'parent' then
+
+    foreach e in array p_eleve_ids loop
+
+      if not exists (select 1 from eleves where id = e and ecole_id = d.ecole_id) then
+
+        raise exception 'Élève invalide';
+
+      end if;
+
+      insert into parents_eleves (ecole_id, parent_profile_id, eleve_id) values (d.ecole_id, d.user_id, e);
+
+    end loop;
+
+  end if;
+
+  update demandes_acces set statut='approuvee', traite_par=auth.uid() where id=p_id;
+
+end $function$;
+

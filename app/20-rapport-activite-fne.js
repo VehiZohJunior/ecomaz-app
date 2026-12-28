@@ -160,16 +160,16 @@ function renderComptaApercu(){
   </div>`).join('') || `<div class="hint">Aucun impayé — bravo ! 🎉</div>`;
 
   const txns = [];
-  DB.paiementsScolarite.forEach(p=>txns.push({date:p.date, type:'in', ic:'🎓', label:`Scolarité — ${escapeHtml(eleveFullName(eleveById(p.eleveId)||{prenom:'—',nom:''}))}`, sub:p.tranche, montant:p.montant}));
-  DB.paiementsCotisations.forEach(p=>{ const act = DB.activites.find(a=>a.id===p.activiteId); txns.push({date:p.date, type:'in', ic:'🎨', label:`Cotisation ${act?escapeHtml(act.nom):''} — ${escapeHtml(eleveFullName(eleveById(p.eleveId)||{prenom:'—',nom:''}))}`, sub:'Activité extra-scolaire', montant:p.montant}); });
-  DB.ventesGadgets.forEach(v=>{ const g = DB.gadgets.find(x=>x.id===v.gadgetId); txns.push({date:v.date, type:'in', ic:'🛍️', label:`Vente ${g?escapeHtml(g.nom):''} ×${v.quantite}`, sub:'Boutique scolaire', montant:v.montantTotal}); });
-  DB.paiementsSalaires.forEach(p=>txns.push({date:p.datePaiement, type:'out', ic:'💵', label:`Salaire — ${escapeHtml(personnelNomById(p.personnelId,p.personnelType))}`, sub:moisLabel(p.mois), montant:p.montant}));
-  DB.depenses.forEach(d=>txns.push({date:d.date, type:'out', ic: d.categorie==='Loyer'?'🏠':'🧾', label:escapeHtml(d.libelle), sub:d.categorie, montant:d.montant}));
+  DB.paiementsScolarite.forEach(p=>txns.push({date:p.date, saisiLe:p.saisiLe, type:'in', ic:'🎓', label:`Scolarité — ${escapeHtml(eleveFullName(eleveById(p.eleveId)||{prenom:'—',nom:''}))}`, sub:p.tranche, montant:p.montant}));
+  DB.paiementsCotisations.forEach(p=>{ const act = DB.activites.find(a=>a.id===p.activiteId); txns.push({date:p.date, saisiLe:p.saisiLe, type:'in', ic:'🎨', label:`Cotisation ${act?escapeHtml(act.nom):''} — ${escapeHtml(eleveFullName(eleveById(p.eleveId)||{prenom:'—',nom:''}))}`, sub:'Activité extra-scolaire', montant:p.montant}); });
+  DB.ventesGadgets.forEach(v=>{ const g = DB.gadgets.find(x=>x.id===v.gadgetId); txns.push({date:v.date, saisiLe:v.saisiLe, type:'in', ic:'🛍️', label:`Vente ${g?escapeHtml(g.nom):''} ×${v.quantite}`, sub:'Boutique scolaire', montant:v.montantTotal}); });
+  DB.paiementsSalaires.forEach(p=>txns.push({date:p.datePaiement, saisiLe:p.saisiLe, type:'out', ic:'💵', label:`Salaire — ${escapeHtml(personnelNomById(p.personnelId,p.personnelType))}`, sub:moisLabel(p.mois), montant:p.montant}));
+  DB.depenses.forEach(d=>txns.push({date:d.date, saisiLe:d.saisiLe, type:'out', ic: d.categorie==='Loyer'?'🏠':'🧾', label:escapeHtml(d.libelle), sub:d.categorie, montant:d.montant}));
   txns.sort((a,b)=>b.date.localeCompare(a.date));
   const recentTxns = txns.filter(t=>inPeriod(t.date)).slice(0,12);
   const txnsHtml = recentTxns.map(t=>`<div class="txn-item">
     <div class="txn-ic ${t.type}">${t.ic}</div>
-    <div class="txn-body"><div class="txn-title">${t.label}</div><div class="txn-sub">${t.sub} · ${fmtDate(t.date)}</div></div>
+    <div class="txn-body"><div class="txn-title">${t.label}</div><div class="txn-sub">${t.sub} · ${fmtDate(t.date)}${heureSaisie(t)}</div></div>
     <div class="amount ${t.type}">${t.type==='in'?'+':'−'} ${fmtFCFA(t.montant)}</div>
   </div>`).join('') || `<div class="hint">Aucune transaction sur cette période.</div>`;
 
@@ -1011,7 +1011,7 @@ function voirHistoriqueScolarite(eleveId){
   const e = eleveById(eleveId);
   const paiements = DB.paiementsScolarite.filter(p=>p.eleveId===eleveId).sort((a,b)=>b.date.localeCompare(a.date));
   const admin = ['direction','fondation'].includes(ui.role);   // modifier / supprimer : direction et fondation (section 97)
-  const rows = paiements.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${p.tranche}</td><td class="amount in">${fmtFCFA(p.montant)}</td><td>${p.modePaiement}</td>
+  const rows = paiements.map(p=>`<tr><td>${fmtDate(p.date)}${heureSaisie(p)}</td><td>${p.tranche}</td><td class="amount in">${fmtFCFA(p.montant)}</td><td>${p.modePaiement}</td>
     <td style="white-space:nowrap;"><button class="icon-btn" title="Reçu" onclick="openRecu({type:'entree', refId:'${p.id}', montant:${p.montant}, date:'${p.date}', modePaiement:${jsArg(p.modePaiement)}, objet:${jsArg('Scolarité — ' + (p.tranche || ''))}, personne:${jsArg(eleveFullName(e))}, sousInfo:${jsArg(classeName(e.classeId))}})">🧾</button>
     ${admin ? `<button class="icon-btn" title="Modifier" onclick="openModifierPaiementScolariteForm('${p.id}')">✏️</button>
     <button class="icon-btn danger" title="Supprimer" onclick="deletePaiementScolarite('${p.id}','${eleveId}')">🗑️</button>` : ''}</td></tr>`).join('');
@@ -1083,7 +1083,8 @@ async function handleSaveFraisScolarite(ev){
   try{
     for(const c of DB.classes){
       const montant = Math.max(0, parseInt(fd.get(`frais_${c.id}`))||0);
-      await dbUpdate('classes', c.id, {fraisScolarite: montant});
+      const { error: errFrais } = await sb.rpc('fixer_frais_scolarite', { p_classe: c.id, p_montant: montant });
+      if(errFrais) throw errFrais;
       DB.fraisScolarite[c.id] = montant;
     }
     closeModal(); toast('Frais de scolarité mis à jour');
@@ -1407,7 +1408,7 @@ function renderComptaVentes(){
   const ventesRows = ventes.slice(0,20).map(v=>{
     const g = DB.gadgets.find(x=>x.id===v.gadgetId);
     const e = v.eleveId ? eleveById(v.eleveId) : null;
-    return `<tr><td>${fmtDate(v.date)}</td><td>${escapeHtml(g?g.nom:'—')}</td><td>${v.quantite}</td><td>${e?escapeHtml(eleveFullName(e)):'<span class="hint">Vente comptoir</span>'}</td><td class="amount in">${fmtFCFA(v.montantTotal)}</td><td>${v.modePaiement}</td>
+    return `<tr><td>${fmtDate(v.date)}${heureSaisie(v)}</td><td>${escapeHtml(g?g.nom:'—')}</td><td>${v.quantite}</td><td>${e?escapeHtml(eleveFullName(e)):'<span class="hint">Vente comptoir</span>'}</td><td class="amount in">${fmtFCFA(v.montantTotal)}</td><td>${v.modePaiement}</td>
       <td><button class="icon-btn" title="Reçu" onclick="openRecu({type:'entree', refId:'${v.id}', montant:${v.montantTotal}, date:'${v.date}', modePaiement:${jsArg(v.modePaiement)}, objet:${jsArg('Boutique — ' + (g ? g.nom : '') + ' ×' + v.quantite)}, personne:${jsArg(e ? eleveFullName(e) : 'Vente comptoir')}, sousInfo:''})">🧾</button></td></tr>`;
   }).join('');
 
@@ -1523,7 +1524,7 @@ function renderComptaSalaires(){
     if(paiement) totalPaye += paiement.montant;
     return `<tr>
       <td>${escapeHtml(p.nom)}</td><td>${escapeHtml(p.poste)}</td><td>${fmtFCFA(p.salaire)}</td>
-      <td>${paiement ? `<span class="badge green">Payé le ${fmtDate(paiement.datePaiement)}</span>` : `<span class="badge red">En attente</span>`}</td>
+      <td>${paiement ? `<span class="badge green">Payé le ${fmtDate(paiement.datePaiement)}</span>${heureSaisie(paiement)}` : `<span class="badge red">En attente</span>`}</td>
       <td style="white-space:nowrap;">
         ${paiement ? `<button class="icon-btn" title="Reçu" onclick="reimprimerRecuSalaire('${paiement.id}')">🧾</button><button class="icon-btn" title="Modifier" onclick="openModifierPaiementSalaireForm('${paiement.id}')">✏️</button><button class="icon-btn danger" title="Annuler le paiement" onclick="annulerPaiementSalaire('${paiement.id}')">✕</button>`
                     : `<button class="btn sm" onclick="payerSalaire('${p.id}','${p.type}','${mois}',${p.salaire})">Payer</button>`}
@@ -1712,7 +1713,7 @@ function renderComptaDepenses(){
   const totalPeriode = list.reduce((s,d)=>s+d.montant,0);
   const loyerCeMois = DB.depenses.find(d=>d.categorie==='Loyer' && d.date.slice(0,7)===thisMonthISO());
 
-  const rows = list.map(d=>`<tr><td>${fmtDate(d.date)}</td><td><span class="badge blue">${d.categorie}</span></td><td>${escapeHtml(d.libelle)}</td><td class="amount out">${fmtFCFA(d.montant)}</td><td>${d.modePaiement}</td>
+  const rows = list.map(d=>`<tr><td>${fmtDate(d.date)}${heureSaisie(d)}</td><td><span class="badge blue">${d.categorie}</span></td><td>${escapeHtml(d.libelle)}</td><td class="amount out">${fmtFCFA(d.montant)}</td><td>${d.modePaiement}</td>
     <td><button class="icon-btn" title="Reçu" onclick="reimprimerRecuDepense('${d.id}')">🧾</button> <button class="icon-btn danger" onclick="deleteDepense('${d.id}')">🗑️</button></td></tr>`).join('');
 
   return `
@@ -1818,7 +1819,7 @@ async function handleSaveLoyerConfig(ev){
   const fd = new FormData(ev.target);
   const loyerMensuel = Math.max(0, parseInt(fd.get('loyerMensuel'))||0);
   try{
-    const { error } = await exigerEffet(sb.from('ecoles').update({ loyer_mensuel: loyerMensuel }).eq('id', session.ecoleId));
+    const { error } = await sb.rpc('fixer_loyer_mensuel', { p_montant: loyerMensuel });
     if(error) throw error;
     DB.meta.loyerMensuel = loyerMensuel;
     closeModal(); toast('Loyer mensuel mis à jour');

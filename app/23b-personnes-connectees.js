@@ -10,7 +10,7 @@
    Présence : un signal « je suis là » par minute tant que l'application
    est à l'écran ; connecté = signal de moins de 2 minutes.
    ===================================================================== */
-const PC_ROLES = ['direction', 'fondation', 'secretariat', 'enseignant'];
+const PC_ROLES = ['direction', 'fondation', 'secretariat', 'comptable', 'enseignant'];
 const pc = { liste: [], parents: null, invitUtilisees: null, parentsOuvert: false, timer: null, signalTimer: null, convAvec: null, convTimer: null, ouvert: false, horsLigneOuvert: false, dernierNonLus: null, envoiEnCours: false };
 
 function pcActif(){ return PC_ROLES.includes(ui.role) && !!session.userId; }

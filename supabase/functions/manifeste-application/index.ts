@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: { 'Access-Control-Allow-Origin': '*' } });
   const url = new URL(req.url);
   const demande = url.searchParams.get('espace');
-  const espace = demande === 'portier' ? 'portier' : demande === 'enseignant' ? 'enseignant' : 'parent';
+  const espace = demande === 'portier' ? 'portier' : demande === 'enseignant' ? 'enseignant' : demande === 'comptable' ? 'comptable' : 'parent';
   const ecoleId = url.searchParams.get('ecole') || '';
 
   let nomEcole = '';
@@ -44,14 +44,15 @@ Deno.serve(async (req) => {
   const nom = espace === 'parent'
     ? `EcoMaZ-PARENTS D'ELEVES${nomEcole ? ' ' + nomEcole : ''}`
     : espace === 'enseignant' ? `EcoMaZ-ENSEIGNANTS${nomEcole ? ' ' + nomEcole : ''}`
+    : espace === 'comptable' ? `EcoMaZ-COMPTABILITÉ${nomEcole ? ' ' + nomEcole : ''}`
     : `EcoMaZ-PORTIER${nomEcole ? ' ' + nomEcole : ''}`;
   const suffixe = UUID.test(ecoleId) ? `?ecole=${ecoleId}` : '';
   const manifeste = {
     id: `${SITE}${page}${suffixe}`,
     name: nom,
     // Nom court lisible sous l'icône du téléphone (le nom officiel complet reste dans « name »)
-    short_name: espace === 'parent' ? 'EcoMaZ Parents' : espace === 'enseignant' ? 'EcoMaZ Enseignants' : 'EcoMaZ Portier',
-    description: `Espace ${espace === 'parent' ? 'parents' : espace === 'enseignant' ? 'enseignants' : 'portier'}${nomEcole ? ' — ' + nomEcole : ''}`,
+    short_name: espace === 'parent' ? 'EcoMaZ Parents' : espace === 'enseignant' ? 'EcoMaZ Enseignants' : espace === 'comptable' ? 'EcoMaZ Compta' : 'EcoMaZ Portier',
+    description: `Espace ${espace === 'parent' ? 'parents' : espace === 'enseignant' ? 'enseignants' : espace === 'comptable' ? 'comptabilité' : 'portier'}${nomEcole ? ' — ' + nomEcole : ''}`,
     start_url: `${SITE}${page}${suffixe}`,
     // 06/12/2026 : chaque application a SON territoire (sa page). Avant, les trois partageaient
     // tout le site : si l'application principale était déjà installée, le téléphone proposait

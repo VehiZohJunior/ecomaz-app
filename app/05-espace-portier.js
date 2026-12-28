@@ -154,6 +154,10 @@ async function handleNotifierPortier(eleveId){
 // Chaque version garde sa liste : un utilisateur qui a manqué une version voit
 // aussi ses nouveautés (la plus récente en premier).
 const VERSIONS = [
+  { version: '2026.12.27-2', nouveautes: {
+    commun: [], parent: [], portier: [],
+    personnel: [ '🧮 Nouvelle interface « Comptabilité » : le comptable voit et saisit toute la comptabilité (encaissements, dépenses, salaires, boutique, cantine, FNE, budget). La direction et la fondation voient tout, sans saisir. Le secrétariat n’a plus accès à la comptabilité.', '🧑‍💼 Une même personne peut tenir le secrétariat et la comptabilité : la direction lui ajoute la fonction « Comptabilité » (Enseignants → Une même personne, plusieurs fonctions). Un nouveau comptable peut aussi s’inscrire avec Google dans l’application EcoMaZ-COMPTABILITÉ ; la direction valide sa demande.', '🕓 Chaque saisie de la comptabilité affiche, discrètement, la date et l’heure où elle a été faite.' ],
+  } },
   { version: '2026.12.27-1', nouveautes: {
     commun: [], portier: [],
     parent: [ '📸 Vie de l’école est maintenant sur votre page d’accueil : d’abord vos informations personnelles, puis les informations publiques, et juste en dessous les photos et nouvelles de l’école, comme un fil d’actualité.', '📰 La bande « À venir » ne montre plus que les informations dont la date n’est pas passée ; les anciennes vont dans « Informations passées ».' ],

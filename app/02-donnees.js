@@ -10,6 +10,7 @@ function nomApplication(nomEcole){
   if(window.ESPACE_FIXE === 'parent') return "EcoMaZ-PARENTS D'ELEVES" + (n ? ' ' + n : '');
   if(window.ESPACE_FIXE === 'portier') return 'EcoMaZ-PORTIER' + (n ? ' ' + n : '');
   if(window.ESPACE_FIXE === 'enseignant') return 'EcoMaZ-ENSEIGNANTS' + (n ? ' ' + n : '');
+  if(window.ESPACE_FIXE === 'comptable') return 'EcoMaZ-COMPTABILITÉ' + (n ? ' ' + n : '');
   return n ? 'EcoMaZ-' + n : 'EcoMaZ';
 }
 // Le nom sous l'icône du téléphone vient du manifeste : on le génère à la volée

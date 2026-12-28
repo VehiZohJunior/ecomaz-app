@@ -429,7 +429,7 @@ async function chargerDemandesAcces(){
     const choisisParParent = (d.eleve_ids || []).map(id => eleveById(id)).filter(Boolean);
     const probables = parent ? (choisisParParent.length ? choisisParParent : enfantsProbables(d)) : [];
     return `<div class="dem-carte"${sure(d) ? ` data-sure="${d.id}"` : ''}>
-      <strong>${parent?'Parent':'Portier'} — ${escapeHtml(d.nom)}</strong>${sure(d) ? ' <span class="badge-etat ok">Sûre</span>' : ''}
+      <strong>${parent ? 'Parent' : d.role_demande === 'comptable' ? 'Comptabilité' : 'Portier'} — ${escapeHtml(d.nom)}</strong>${sure(d) ? ' <span class="badge-etat ok">Sûre</span>' : ''}
       <div class="hint">${escapeHtml(d.email||'')}${d.telephone ? ' · 📱 ' + escapeHtml(d.telephone) : ''}${d.message?` · « ${escapeHtml(d.message)} »`:''}</div>
       ${parent && probables.length ? `<div class="hint" style="margin:8px 0 4px;">${choisisParParent.length ? 'Enfant(s) coché(s) par le parent' : 'Enfant(s) probable(s), d’après les noms'} — vérifiez avant d'approuver :</div>
         ${probables.map(e => `${indiceConfianceParent(d, e)}<label style="display:flex;align-items:center;gap:8px;margin:2px 0;"><input type="checkbox" class="demEnfant_${d.id}" value="${e.id}" checked> ${escapeHtml(eleveFullName(e))} — ${escapeHtml(classeName(e.classeId))} <span class="hint">(parent sur la fiche : ${escapeHtml(e.parentNom || '—')})</span></label>`).join('')}` : ''}

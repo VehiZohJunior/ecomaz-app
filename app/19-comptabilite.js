@@ -283,6 +283,13 @@ function reimprimerSouche(id){
   openRecu({ type:'entree', refId: x.enregistrementId, montant: x.montant, date: x.datePaiement, modePaiement: x.modePaiement, objet: x.objet, personne: e ? eleveFullName(e) : '', sousInfo: e ? classeName(e.classeId) : '' });
 }
 
+// Heure de la saisie, discrète, à côté de chaque ligne (posée par le serveur : schema.sql section 146)
+function heureSaisie(x){
+  const t = x && x.saisiLe; if(!t) return '';
+  const d = new Date(t); if(isNaN(d.getTime())) return '';
+  const h = d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+  return `<small class="saisi-le" title="Saisi le ${d.toLocaleDateString('fr-FR')} à ${h}">saisi ${d.toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit' })} · ${h}</small>`;
+}
 function renderComptabilite(){
   const tab = ui.filters.comptaTab || 'apercu';
   ui.filters.comptaTab = tab;
@@ -292,17 +299,16 @@ function renderComptabilite(){
     journal: renderComptaJournal, annees: renderComptaAnnees, budget: renderComptaBudget, fne: renderComptaFne,
     syscohada: renderComptaSyscohada, rapprochement: renderComptaRapprochement,
   };
-  // Les salaires, les dépenses, le journal d'audit, la comparaison annuelle,
-  // le budget, le plan SYSCOHADA et le rapprochement bancaire sont réservés
-  // à Direction/Fondation (aussi dans la base : voir schema.sql section 42) —
-  // le Secrétariat gère la scolarité, les activités et la boutique.
-  const estAdmin = ui.role==='direction' || ui.role==='fondation';
-  const ongletsReserves = ['salaires','depenses','journal','annees','budget','syscohada','rapprochement'];
-  const tabsVisibles = COMPTA_TABS.filter(t => !ongletsReserves.includes(t.id) || estAdmin);
+  // Interface Comptabilité (27/12/2026, schema.sql section 146) : le comptable voit
+  // et saisit tout ; la direction et la fondation voient tout, sans saisir ;
+  // le secrétariat n'a plus accès à la comptabilité.
+  if(!voitCompta()) return `<div class="view active"><div class="panel"><p class="hint">La comptabilité est tenue par le comptable de l’école.</p></div></div>`;
+  const tabsVisibles = COMPTA_TABS;
   const cacheAReinitialiser = {journal:'__journalComptaCache', budget:'__budgetsComptaCache'};
   return `
   <div class="view active">
     ${(setTimeout(centrerOngletActif, 0), '')}
+    ${saisitCompta() ? '' : `<div class="compta-lecture-note" role="note">${icone('eye')}<span><strong>Lecture seule</strong> — vous voyez toute la comptabilité ; les saisies sont faites par le comptable.</span></div>`}
     <div class="subtabs">
       ${tabsVisibles.map(t=>`<button class="subtab ${tab===t.id?'active':''}" onclick="ui.filters.comptaTab='${t.id}'; ${cacheAReinitialiser[t.id]?cacheAReinitialiser[t.id]+'=null; ':''}renderView('comptabilite')">${t.icon} ${t.label}</button>`).join('')}
     </div>

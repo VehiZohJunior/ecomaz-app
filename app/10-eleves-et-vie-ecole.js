@@ -262,7 +262,7 @@ function etapesMiseEnRoute(){
     ...(DB.etatComptes && ensAvecCompte.length ? [{ ok: ensAlertes.length >= ensAvecCompte.length, titre: 'Rappel de l’appel sur le téléphone des enseignants', detail: `${ensAlertes.length} / ${ensAvecCompte.length} enseignant(s) ont activé les alertes — sans elles, le rappel de l’appel n’arrive pas`,
       vue: 'dashboard', bouton: 'Voir qui relancer', action: "ouvrirSection('titreSuiviEns')" }] : []),
     { ok: (DB.paiementsScolarite || []).length > 0, titre: 'Paiements de scolarité enregistrés', detail: (DB.paiementsScolarite || []).length ? `${DB.paiementsScolarite.length} paiement(s)` : 'Aucun paiement saisi : reprenez le cahier de caisse classe par classe (« Versements déjà reçus »)', vue: 'comptabilite', bouton: 'Saisir les versements reçus',
-      action: (DB.echeancesScolarite || []).length && (DB.classes || []).length ? `ui.filters.comptaTab='scolarite'; ui.filters.comptaClasse='${(DB.classes[0] || {}).id}'; go('comptabilite'); setTimeout(() => ouvrirRepriseVersements('${(DB.classes[0] || {}).id}'), 200)` : null },
+      action: saisitCompta() && (DB.echeancesScolarite || []).length && (DB.classes || []).length ? `ui.filters.comptaTab='scolarite'; ui.filters.comptaClasse='${(DB.classes[0] || {}).id}'; go('comptabilite'); setTimeout(() => ouvrirRepriseVersements('${(DB.classes[0] || {}).id}'), 200)` : null },
     { ok: (DB.classes || []).length > 0 && !classeSansEdt, titre: 'Emploi du temps de chaque classe', detail: `${classesAvecEdt.length} / ${(DB.classes || []).length} classe(s) remplie(s)${classeSansEdt ? ' — sans lui, la « Ma journée » des enseignants reste vide' : ''}`, vue: 'emploi-temps', bouton: 'Remplir rapidement',
       action: classeSansEdt ? `ui.filters.ttClasse='${classeSansEdt.id}'; go('emploi-temps'); setTimeout(() => ouvrirRemplissageEdt('${classeSansEdt.id}'), 200)` : null },
     { ok: m.geofenceLatitude != null, titre: 'Zone de l’école (pointage GPS)', detail: m.geofenceLatitude != null ? 'définie' : 'non définie', vue: 'parametres', bouton: 'Paramètres' },
@@ -503,7 +503,8 @@ function renderFriseDuJour(classes){
 function renderMiseEnRoute(){
   if(!['direction','fondation','secretariat'].includes(ui.role)) return '';
   // Le secrétariat n'ouvre pas les Paramètres : il voit seulement les étapes qu'il peut faire
-  const etapes = etapesMiseEnRoute().filter(e => ui.role !== 'secretariat' || e.vue !== 'parametres'), faites = etapes.filter(e => e.ok).length;
+  // … et la comptabilité est tenue par le comptable : le secrétariat ne voit pas ses étapes (27/12/2026)
+  const etapes = etapesMiseEnRoute().filter(e => ui.role !== 'secretariat' || (e.vue !== 'parametres' && e.vue !== 'comptabilite')), faites = etapes.filter(e => e.ok).length;
   if(faites === etapes.length) return '';
   const pct = Math.round(100 * faites / etapes.length);
   const ouvert = ui.filters.miseEnRouteOuvert !== false;
@@ -1262,7 +1263,7 @@ const SUJETS_A_TRAITER = [
   { cle:'classes-ens', ic:'✍️', lib:'enseignant(s) inscrit(s) depuis sa console : classes à valider', vue:'enseignants', table:'enseignants', filtre: q => q.not('classes_demandees', 'eq', '{}') },
   { cle:'acces-ens', ic:'👩‍🏫', lib:'inscription(s) enseignant à valider', vue:'enseignants', table:'demandes_acces', filtre: q => q.eq('statut', 'en_attente').eq('role_demande', 'enseignant') },
   { cle:'acces-par', ic:'👪', lib:'inscription(s) parent à valider', vue:'liens-parents', table:'demandes_acces', filtre: q => q.eq('statut', 'en_attente').eq('role_demande', 'parent') },
-  { cle:'acces', ic:'🔑', lib:'demande(s) d’accès portier à valider', vue:'parametres', table:'demandes_acces', filtre: q => q.eq('statut', 'en_attente').eq('role_demande', 'portier'), roles:['direction','fondation'] },
+  { cle:'acces', ic:'🔑', lib:'demande(s) d’accès (portier, comptabilité) à valider', vue:'parametres', table:'demandes_acces', filtre: q => q.eq('statut', 'en_attente').in('role_demande', ['portier', 'comptable']), roles:['direction','fondation'] },
   { cle:'preinsc', ic:'📥', lib:'pré-inscription(s) à rappeler', vue:'eleves', table:'preinscriptions', filtre: q => q.eq('statut', 'nouvelle') },
   { cle:'docs', ic:'📄', lib:'document(s) demandé(s) par les parents', vue:'eleves', table:'demandes_documents', filtre: q => q.eq('statut', 'en_attente') },
   { cle:'corr', ic:'✏️', lib:'correction(s) de fiche proposée(s)', vue:'eleves', table:'corrections_fiches', filtre: q => q.eq('statut', 'en_attente') },

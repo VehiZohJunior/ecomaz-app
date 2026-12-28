@@ -94,7 +94,7 @@ async function desactiverDoubleVerification(factorId){
   closeModal(); toast('Double vérification désactivée');
 }
 /* ---------- Plusieurs fonctions pour une même personne (schema.sql section 125) ---------- */
-const LIB_FONCTIONS = { direction: ['Direction', 'Pilotage de l’école, validations, finances'], fondation: ['Fondation', 'Vue d’ensemble, finances'], secretariat: ['Secrétariat', 'Élèves, scolarité, comptabilité, accueil'], enseignant: ['Enseignant(e)', 'Mes classes : appel, devoirs, notes, évaluations'] };
+const LIB_FONCTIONS = { direction: ['Direction', 'Pilotage de l’école, validations, finances'], fondation: ['Fondation', 'Vue d’ensemble, finances'], secretariat: ['Secrétariat', 'Élèves, inscriptions, vie de l’école, accueil'], comptable: ['Comptabilité', 'Encaissements, dépenses, salaires, rapports financiers'], enseignant: ['Enseignant(e)', 'Mes classes : appel, devoirs, notes, évaluations'] };
 async function mesFonctions(){
   try{ const { data, error } = await sb.rpc('mes_fonctions'); if(error) throw error; window.__fonctions = rowsToCamel(data || []); }
   catch(_e){ window.__fonctions = window.__fonctions || []; }
@@ -130,7 +130,7 @@ async function choisirFonction(role){
 // Changer de fonction en cours de session : on repasse par le choix (l'appli enseignant renvoie vers l'appli du personnel)
 function changerDeFonction(){
   try{ sessionStorage.removeItem('ecomaz_fonction_choisie'); }catch(_e){}
-  if(window.ESPACE_FIXE === 'enseignant'){ location.href = 'index.html'; return; }
+  if(window.ESPACE_FIXE === 'enseignant' || window.ESPACE_FIXE === 'comptable'){ location.href = 'index.html'; return; }
   location.reload();
 }
 function majBoutonFonction(){
@@ -157,8 +157,9 @@ async function entrerSelonRole(){
   // avec laquelle elle entre ; le serveur ne lui montre que les données de cette fonction.
   const fonctions = await mesFonctions();
   if(fonctions.length > 1){
-    if(window.ESPACE_FIXE === 'enseignant'){
-      if(session.role !== 'enseignant' && fonctions.some(f => f.role === 'enseignant')) await passerFonction('enseignant');
+    if(window.ESPACE_FIXE === 'enseignant' || window.ESPACE_FIXE === 'comptable'){
+      const r = window.ESPACE_FIXE;
+      if(session.role !== r && fonctions.some(f => f.role === r)) await passerFonction(r);
     } else if(!window.ESPACE_FIXE){
       let choisie = null; try{ choisie = sessionStorage.getItem('ecomaz_fonction_choisie'); }catch(_e){}
       if(!choisie || !fonctions.some(f => f.role === choisie)){ afficherChoixFonction(fonctions); return; }
@@ -178,7 +179,7 @@ async function entrerSelonRole(){
   if(fixe && session.role !== fixe && !window.__apercuDirection){
     await deconnexion();
     ui.role = null;
-    const err = new Error(`Ce compte n'est pas un compte ${fixe === 'parent' ? 'parent' : fixe === 'enseignant' ? 'enseignant' : 'portier'}. Utilisez l'application qui correspond à votre profil.`);
+    const err = new Error(`Ce compte n'est pas un compte ${fixe === 'parent' ? 'parent' : fixe === 'enseignant' ? 'enseignant' : fixe === 'comptable' ? 'de la comptabilité' : 'portier'}. Utilisez l'application qui correspond à votre profil.`);
     err.suspendu = true;
     throw err;
   }

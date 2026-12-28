@@ -3,7 +3,7 @@
    --------------------------------------------------------------------- */
 /* ---------- Horaires de cours : qui les a remplis, et remplissage groupé d'après l'emploi du temps ---------- */
 function compteParFonction(enseignantId){ const f = (DB.fonctionsCompte || []).find(x => x.enseignantId === enseignantId); return f ? { id: f.userId, enseignantId } : null; }
-function comptesPersonnel(){ return (DB.profiles || []).filter(p => ['direction','fondation','secretariat','enseignant'].includes(p.role)).sort((a, b) => String(a.nomComplet || '').localeCompare(String(b.nomComplet || ''))); }
+function comptesPersonnel(){ return (DB.profiles || []).filter(p => ['direction','fondation','secretariat','comptable','enseignant'].includes(p.role)).sort((a, b) => String(a.nomComplet || '').localeCompare(String(b.nomComplet || ''))); }
 function fonctionsDe(userId){
   const f = (DB.fonctionsCompte || []).filter(x => x.userId === userId);
   if(f.length) return f;
@@ -15,11 +15,11 @@ function renderPlusieursFonctions(){
   const lib = r => (LIB_FONCTIONS[r] || [r])[0];
   const multiples = comptes.filter(p => fonctionsDe(p.id).length > 1);
   return `<details class="panel panneau-fonctions"${multiples.length ? ' open' : ''}>
-    <summary><strong>${icone('users')} Une même personne, plusieurs fonctions</strong> <span class="hint" style="margin:0;">${multiples.length ? multiples.length + ' compte(s) à plusieurs fonctions' : 'directeur qui enseigne, secrétaire qui enseigne…'}</span></summary>
+    <summary><strong>${icone('users')} Une même personne, plusieurs fonctions</strong> <span class="hint" style="margin:0;">${multiples.length ? multiples.length + ' compte(s) à plusieurs fonctions' : 'directeur qui enseigne, secrétaire qui tient aussi la comptabilité…'}</span></summary>
     <p class="hint">Un seul compte, plusieurs fonctions. À la connexion, la personne choisit « Se connecter en tant que … ». Chaque fonction a son espace : en Direction ou au Secrétariat, rien de son espace Enseignant n’apparaît (ni tâches, ni rappels, ni brouillons) ; elle ne le voit qu’en se connectant en tant qu’Enseignant(e).</p>
     <ul class="fc-liste">${comptes.map(p => { const fs = fonctionsDe(p.id); return `<li class="fc-ligne"><div><strong>${escapeHtml(p.nomComplet || 'Compte')}</strong>
       <span class="fc-badges">${fs.map(f => `<span class="badge-etat ${f.role === p.role ? 'ok' : ''}">${escapeHtml(lib(f.role))}${f.enseignantId ? ' · ' + escapeHtml((e => e ? ensFullName(e) : '')(enseignantById(f.enseignantId))) : ''}${f.role === p.role ? ' (en cours)' : ''}${fs.length > 1 && f.role !== p.role ? ` <button type="button" class="lien-discret" aria-label="Retirer la fonction ${escapeHtml(lib(f.role))}" onclick="retirerFonction('${p.id}','${f.role}')">✕</button>` : ''}</span>`).join(' ')}</span></div>
-      <span class="fc-ajout"><select aria-label="Fonction à ajouter à ${escapeHtml(p.nomComplet || 'ce compte')}" id="fcAjout_${p.id}" onchange="document.getElementById('fcFiche_${p.id}').hidden = this.value !== 'enseignant'"><option value="">+ Ajouter une fonction…</option>${['direction','secretariat','enseignant'].concat(ui.role === 'fondation' ? ['fondation'] : []).filter(r => !fs.some(f => f.role === r)).map(r => `<option value="${r}">${escapeHtml(lib(r))}</option>`).join('')}</select>
+      <span class="fc-ajout"><select aria-label="Fonction à ajouter à ${escapeHtml(p.nomComplet || 'ce compte')}" id="fcAjout_${p.id}" onchange="document.getElementById('fcFiche_${p.id}').hidden = this.value !== 'enseignant'"><option value="">+ Ajouter une fonction…</option>${['direction','secretariat','comptable','enseignant'].concat(ui.role === 'fondation' ? ['fondation'] : []).filter(r => !fs.some(f => f.role === r)).map(r => `<option value="${r}">${escapeHtml(lib(r))}</option>`).join('')}</select>
         <select id="fcFiche_${p.id}" hidden aria-label="Fiche enseignant">${(DB.enseignants || []).filter(t => t.statut === 'Actif' && !(DB.profiles || []).some(x => x.enseignantId === t.id && x.id !== p.id) && !(DB.fonctionsCompte || []).some(x => x.enseignantId === t.id && x.userId !== p.id)).map(t => `<option value="${t.id}">${escapeHtml(ensFullName(t))}</option>`).join('')}</select>
         <button type="button" class="btn secondary sm" onclick="const r = document.getElementById('fcAjout_${p.id}').value; if(!r) return; attribuerFonction('${p.id}', r, r === 'enseignant' ? document.getElementById('fcFiche_${p.id}').value : null)">Ajouter</button></span></li>`; }).join('')}</ul>
   </details>`;

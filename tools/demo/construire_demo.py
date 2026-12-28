@@ -28,7 +28,7 @@ for n in os.listdir(SORTIE):
     shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 
 # 2. Fichiers de l'application
-PAGES = ['index.html', 'enseignant.html', 'parent.html', 'portier.html', 'conditions.html', 'confidentialite.html', 'credits-photos.html', 'preinscription.html', 'pointage-gps.html', 'affichage.html', '404.html']
+PAGES = ['index.html', 'enseignant.html', 'comptable.html', 'parent.html', 'portier.html', 'conditions.html', 'confidentialite.html', 'credits-photos.html', 'preinscription.html', 'pointage-gps.html', 'affichage.html', '404.html']
 AUTRES = [f for f in os.listdir(RACINE) if os.path.isfile(os.path.join(RACINE, f)) and (
     f.endswith(('.css', '.png', '.svg')) or f.endswith('.min.js') or f in ('i18n.js', 'manifest.json', 'theme.js'))]
 for f in AUTRES:
@@ -95,7 +95,8 @@ D['profiles'] = [
 # Collègues fictifs (pour « Personnes connectées » et les messages entre collègues)
 D['profiles'] += [
     {'id': 'demo-fondation', 'ecole_id': ECOLE, 'role': 'fondation', 'nom_complet': 'Kouadio Ama', 'civilite': 'F', 'nom_appel': 'Kouadio', 'mdp_a_changer': False},
-    {'id': 'demo-secretariat', 'ecole_id': ECOLE, 'role': 'secretariat', 'nom_complet': 'Aya Kouassi', 'civilite': 'F', 'nom_appel': 'Kouassi', 'mdp_a_changer': False}]
+    {'id': 'demo-secretariat', 'ecole_id': ECOLE, 'role': 'secretariat', 'nom_complet': 'Aya Kouassi', 'civilite': 'F', 'nom_appel': 'Kouassi', 'mdp_a_changer': False},
+    {'id': 'demo-comptable', 'ecole_id': ECOLE, 'role': 'comptable', 'nom_complet': 'Yapi Marcel', 'civilite': 'M', 'nom_appel': 'Yapi', 'mdp_a_changer': False}]
 for i, t in enumerate([t for t in ens if t['id'] != prof['id']][:6]):
     D['profiles'].append({'id': f'demo-collegue-{i + 1}', 'ecole_id': ECOLE, 'role': 'enseignant', 'nom_complet': f"{t['prenom']} {t['nom']}", 'civilite': 'F' if t.get('sexe') == 'F' else 'M', 'nom_appel': t['nom'].title(), 'enseignant_id': None, 'mdp_a_changer': False})
 D['messages_personnel'] = [
@@ -171,6 +172,11 @@ D['actualites_affichage'] = [{'id': str(uuid.UUID(int=rnd.getrandbits(128))), 'e
     ('Réunion des parents samedi à 9 h dans la cour.', '2026-10-14T08:00:00+00:00'), ('Compositions du 1er trimestre à partir du 11 décembre.', '2026-10-13T08:00:00+00:00'),
     ('Fête de Noël de l’école : vendredi 18 décembre.', '2026-10-12T08:00:00+00:00')]]
 D['_ancre'] = max(jours) if jours else '2026-10-16'
+# Heure de chaque saisie (schema.sql section 146) : le jour du versement, en matinée
+for _t, _champ in [('paiements_scolarite', 'date'), ('paiements_cotisations', 'date'), ('ventes_gadgets', 'date'), ('depenses', 'date'), ('paiements_salaires', 'date_paiement')]:
+    for _i, _l in enumerate(D.get(_t, [])):
+        if _l.get(_champ) and not _l.get('saisi_le'):
+            _l['saisi_le'] = f"{_l[_champ]}T{8 + _i % 9:02d}:{(_i * 7) % 60:02d}:00+00:00"
 D['_version'] = hashlib.sha1(json.dumps(D, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:10]
 open(os.path.join(SORTIE, 'demo-donnees.js'), 'w', encoding='utf-8', newline='\n').write(
     '/* EcoMaZ — DÉMONSTRATION : école ENTIÈREMENT FICTIVE (aucune donnée réelle) */\nwindow.ECOMAZ_DEMO_DONNEES = ' + json.dumps(D, ensure_ascii=False) + ';\n')

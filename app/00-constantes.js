@@ -250,12 +250,17 @@ const COMPTA_TABS = [
 /* --- Rôles / Interfaces --- */
 const ROLES = {
   enseignant:  {label:'Enseignant(e)', icon:'👩‍🏫', desc:'Notes, présences, emploi du temps', nav:['dashboard','services','mes-taches','cahier-appel','camps-de-base','creer-evaluation','notes','presences-eleves','devoirs','emploi-temps','programmes','rapport-activite','rapports','appels-groupes','permissions','vie-ecole','agenda']},
-  secretariat: {label:'Secrétariat', icon:'🗂️', desc:'Gestion administrative & scolarité', nav:['dashboard','services','mes-taches','bandes-annonces','eleves','liens-parents','renforcement','vie-ecole','agenda','devoirs','cantine','cahier-appel','camps-de-base','notes','presences-eleves','emploi-temps','programmes','pointage-scan','enseignants','presences-enseignants','comptabilite','rapports','registre-notes','appels-groupes','permissions','messagerie','boite-evaluations']},
+  secretariat: {label:'Secrétariat', icon:'🗂️', desc:'Gestion administrative & scolarité', nav:['dashboard','services','mes-taches','bandes-annonces','eleves','liens-parents','renforcement','vie-ecole','agenda','devoirs','cantine','cahier-appel','camps-de-base','notes','presences-eleves','emploi-temps','programmes','pointage-scan','enseignants','presences-enseignants','rapports','registre-notes','appels-groupes','permissions','messagerie','boite-evaluations']},
+  // Comptabilité (2026-12-27) : interface à part, la comptabilité seule — le secrétariat n'y a plus accès
+  comptable:   {label:'Comptabilité', icon:'🧮', desc:'Encaissements, dépenses, salaires, rapports financiers', nav:['comptabilite']},
   direction:   {label:'Direction', icon:'🎩', desc:'Accès complet', nav:'all'},
   fondation:   {label:'Fondation', icon:'🏛️', desc:'Accès complet', nav:'all'},
   parent:      {label:'Parent', icon:'👪', desc:"Suivi de l'enfant", nav:[]},
   portier:     {label:'Portier', icon:'🚪', desc:"Signaler l'arrivée d'un parent", nav:[]},
 };
+// Qui voit la comptabilité (chiffres compris) et qui y saisit — mêmes règles que la base (schema.sql section 146)
+function voitCompta(){ return ['comptable', 'direction', 'fondation'].includes(ui.role); }
+function saisitCompta(){ return ui.role === 'comptable'; }
 const IDLE_TIMEOUT_MS = 10*60*1000; // auto-déconnexion après 10 min d'inactivité
 
 const NOMS = ['Kouassi','Kouamé','Yao','N\'Guessan','Koffi','Bamba','Traoré','Ouattara','Diabaté','Fofana','Coulibaly','Koné','Diarra','Sanogo','Yéo','Assi','Angoran','Kacou','Tanoh','Brou','Zadi','Gnahoré'];

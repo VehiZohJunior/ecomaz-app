@@ -45,17 +45,18 @@ function renderRapports(){
   const f = rapportsFiltres();
   const admin = ['direction', 'fondation'].includes(ui.role), perso = admin || ui.role === 'secretariat', ens = ui.role === 'enseignant';
   const cartes = [];
-  if(perso) cartes.push(carteRapport('📊', 'Rapport général de l’école', `Tout le mois en un seul fichier : synthèse, effectifs par classe, appels, pointage des enseignants, scolarité et impayés${admin ? ', entrées et sorties d’argent' : ''}.`, 'Excel',
+  if(perso) cartes.push(carteRapport('📊', 'Rapport général de l’école', `Tout le mois en un seul fichier : synthèse, effectifs par classe, appels, pointage des enseignants${admin ? ', scolarité et impayés, entrées et sorties d’argent' : ''}.`, 'Excel',
     rapportsChoixMois(), btnRapport('exporterRapportGeneral()', '⬇️ Télécharger le rapport général')));
-  if(perso) cartes.push(carteRapport('📈', 'Rapport financier', 'Encaissements par source, par mode de paiement, par classe et jour par jour, recouvrement et retards, sur la période de votre choix — à imprimer ou en Excel.', 'PDF / Excel',
+  if(admin) cartes.push(carteRapport('📈', 'Rapport financier', 'Encaissements par source, par mode de paiement, par classe et jour par jour, recouvrement et retards, sur la période de votre choix — à imprimer ou en Excel.', 'PDF / Excel',
     '', btnRapport("ui.filters.comptaTab='rapport'; go('comptabilite')", '📈 Ouvrir le rapport financier')));
   if(admin) cartes.push(carteRapport('💰', 'Comptabilité du mois', 'Toutes les entrées et sorties du mois (scolarité, activités, boutique, salaires, dépenses), à ouvrir dans Excel ou à donner au comptable.', 'Excel (CSV)',
     rapportsChoixMois(), btnRapport("rapportsCompta()", '⬇️ Télécharger la comptabilité')));
-  if(perso) cartes.push(carteRapport('🧾', 'Reçus du mois', 'Tous les reçus de paiement du mois, prêts à imprimer ou à enregistrer en PDF.', 'PDF / impression',
+  // Argent : comptabilité, direction, fondation seulement (27/12/2026)
+  if(admin) cartes.push(carteRapport('🧾', 'Reçus du mois', 'Tous les reçus de paiement du mois, prêts à imprimer ou à enregistrer en PDF.', 'PDF / impression',
     rapportsChoixMois(), btnRapport("rapportsRecus()", '🖨️ Ouvrir les reçus')));
   if(perso) cartes.push(carteRapport('📒', 'Registre des notes du jour', 'Les notes du jour du secrétariat (rapport mis au propre, validation) et toutes les notes horodatées du mois.', 'Excel',
     rapportsChoixMois(), btnRapport('rnExporterMois(ui.filters.rapports.mois)', '⬇️ Télécharger le registre')));
-  if(perso) cartes.push(carteRapport('💵', 'Scolarité : qui a payé, qui doit', 'État de chaque élève (dû, payé, reste, prochaine tranche) + une feuille « Impayés seulement » pour les relances.', 'Excel',
+  if(admin) cartes.push(carteRapport('💵', 'Scolarité : qui a payé, qui doit', 'État de chaque élève (dû, payé, reste, prochaine tranche) + une feuille « Impayés seulement » pour les relances.', 'Excel',
     '', btnRapport('exporterScolariteExcel()', '⬇️ Télécharger l’état de la scolarité')));
   if(perso) cartes.push(carteRapport('🧒', 'Liste des élèves', 'Tous les élèves avec parents et téléphones, une feuille par classe.', 'Excel',
     '', btnRapport('exporterElevesExcel()', '⬇️ Télécharger la liste des élèves')));
@@ -78,7 +79,7 @@ function renderRapports(){
   const charger = [];
   if(perso) charger.push(carteRapport('🧒', 'Inscrire beaucoup d’élèves d’un coup', 'Téléchargez le modèle Excel, remplissez-le (ou utilisez votre propre liste), puis chargez-le : l’application vérifie tout avant d’enregistrer.', 'Excel',
     '', btnRapport('telechargerModeleImport()', '⬇️ Modèle vide', true) + btnRapport('ouvrirImportEleves()', '⬆️ Charger la liste')));
-  if(perso) charger.push(carteRapport('💵', 'Versements déjà reçus (cahier de caisse)', 'Une photo du cahier de caisse de la classe (ou un PDF, un Excel) suffit : les montants lus sont proposés, vous vérifiez, puis vous enregistrez.', 'Photo / PDF / Excel',
+  if(saisitCompta()) charger.push(carteRapport('💵', 'Versements déjà reçus (cahier de caisse)', 'Une photo du cahier de caisse de la classe (ou un PDF, un Excel) suffit : les montants lus sont proposés, vous vérifiez, puis vous enregistrez.', 'Photo / PDF / Excel',
     rapportsChoixClasse(), btnRapport("ouvrirRepriseVersements(ui.filters.rapports.classeId)", '📷 Charger le cahier de caisse')));
   if(perso) charger.push(carteRapport('🗓️', 'Emploi du temps à partir d’une photo', 'Photographiez l’emploi du temps papier de la classe : il est rempli automatiquement, vous corrigez si besoin.', 'Photo',
     rapportsChoixClasse(), btnRapport("ouvrirRemplissageEdt(ui.filters.rapports.classeId)", '📷 Charger l’emploi du temps')));
@@ -159,10 +160,11 @@ async function exporterRapportGeneral(){
       ['ÉLÈVES'], ['Élèves inscrits (actifs)', actifs.length], ['Parents reliés à l’application', actifs.filter(e => relies.has(e.id)).length],
       [], ['APPEL'], ['Jours de classe dans le mois', jours.length], ['Absences enregistrées', presMois.filter(p => p.statut === 'Absent').length], ['Retards enregistrés', presMois.filter(p => p.statut === 'Retard').length], ['Élèves absents 2 fois ou plus', absents.length - 1],
       [], ['ENSEIGNANTS'], ['Enseignants', (DB.enseignants || []).length], ['Retards au pointage', pointMois.filter(p => p.statut === 'Retard').length], ['Absences au pointage', pointMois.filter(p => p.statut === 'Absent').length],
-      [], ['SCOLARITÉ (année en cours)'], ['Total dû', du], ['Total payé', paye], ['Reste à recouvrer', Math.max(0, du - paye)], ['Taux de recouvrement', du ? Math.round(100 * paye / du) + ' %' : '—'],
-      [], ['ARGENT DU MOIS'], ['Entrées', entrees], ...(admin ? [['Sorties', sorties], ['Solde du mois', entrees - sorties]] : []),
+      // L'argent n'apparaît que pour la comptabilité, la direction et la fondation (27/12/2026)
+      ...(voitCompta() ? [[], ['SCOLARITÉ (année en cours)'], ['Total dû', du], ['Total payé', paye], ['Reste à recouvrer', Math.max(0, du - paye)], ['Taux de recouvrement', du ? Math.round(100 * paye / du) + ' %' : '—'],
+      [], ['ARGENT DU MOIS'], ['Entrées', entrees], ...(admin ? [['Sorties', sorties], ['Solde du mois', entrees - sorties]] : [])] : []),
     ];
-    const feuilles = [['Synthèse', synthese], ['Effectifs', effectifs], ['Appels du mois', appels], ['Élèves souvent absents', absents], ['Pointage enseignants', pointage], ['Scolarité', scol], ['Mouvements du mois', mouv]];
+    const feuilles = [['Synthèse', synthese], ['Effectifs', effectifs], ['Appels du mois', appels], ['Élèves souvent absents', absents], ['Pointage enseignants', pointage]].concat(voitCompta() ? [['Scolarité', scol], ['Mouvements du mois', mouv]] : []);
     await ecrireClasseurExcel(feuilles, nomFichierExport('rapport-general-' + mois));
     toast('Rapport général prêt ✔');
   }catch(e){ alert('Rapport impossible : ' + e.message); }

@@ -113,6 +113,15 @@ function renderAccueilApp(){
     hero = heroApp({ etiquette: classes.length > 1 ? 'Mes classes' : 'Ma classe', chiffre: `${nbEleves} élève${nbEleves > 1 ? 's' : ''}`,
       ligne: classes.length ? `Appel aujourd’hui : <strong>${faits} / ${classes.length}</strong> classe${classes.length > 1 ? 's' : ''}` : '',
       actions: [{ lib: 'Faire l’appel', ic: 'circle-check', action: "go('presences-eleves')" }, { lib: 'Noter un devoir', ic: 'book', action: "go('devoirs')" }] });
+  } else if(ui.role === 'secretariat'){
+    // Le secrétariat ne voit plus l'argent (interface Comptabilité à part, 27/12/2026)
+    const actifs = (DB.eleves || []).filter(e => e.statut === 'Actif').length;
+    const classes = (DB.classes || []).filter(c => (DB.eleves || []).some(e => e.classeId === c.id && e.statut === 'Actif'));
+    const faits = classes.filter(c => (DB.presencesEleves || []).some(p => p.classeId === c.id && p.date === auj)).length;
+    hero = heroApp({ etiquette: 'Élèves inscrits', chiffre: `${actifs} élève${actifs > 1 ? 's' : ''}`,
+      ligne: `Appel aujourd’hui : <strong>${faits} / ${classes.length}</strong> classes`,
+      actions: [{ lib: 'Inscrire un élève', ic: 'users', action: "go('eleves'); setTimeout(() => openEleveForm(), 80)" },
+        { lib: 'Vie de l’école', ic: 'party-popper', action: "go('vie-ecole')" }] });
   } else {
     const encaisse = (DB.paiementsScolarite || []).filter(p => String(p.date || '').slice(0, 7) === mois).reduce((t, p) => t + Number(p.montant || 0), 0)
       + (DB.paiementsCotisations || []).filter(p => String(p.date || '').slice(0, 7) === mois).reduce((t, p) => t + Number(p.montant || 0), 0);
@@ -120,7 +129,7 @@ function renderAccueilApp(){
     const faits = classes.filter(c => (DB.presencesEleves || []).some(p => p.classeId === c.id && p.date === auj)).length;
     hero = heroApp({ etiquette: `Encaissé — ${moisLabel(mois)}`, chiffre: fmtFCFA(encaisse), montant: true,
       ligne: `Appel aujourd’hui : <strong>${faits} / ${classes.length}</strong> classes`,
-      actions: [{ lib: 'Encaisser', ic: 'plus', action: "ui.filters.comptaTab='scolarite'; go('comptabilite')" },
+      actions: [{ lib: 'Comptabilité', ic: 'wallet', action: "ui.filters.comptaTab='apercu'; go('comptabilite')" },
         ui.role === 'secretariat' ? { lib: 'Inscrire un élève', ic: 'users', action: "go('eleves'); setTimeout(() => openEleveForm(), 80)" }
           : { lib: 'Rapport du mois', ic: 'file-text', action: 'ouvrirRapportMois()' }] });
   }
